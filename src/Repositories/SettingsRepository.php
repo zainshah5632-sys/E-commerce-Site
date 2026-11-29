@@ -84,6 +84,13 @@ final class SettingsRepository
             'contact_email'                 => 'hello@example.com',
             'announcement'                  => 'Free delivery across Pakistan on orders over Rs 5,000',
 
+            // Physical Store Location & Google Maps
+            'store_location'                => 'Bhalwal, District Sargodha, Punjab, Pakistan',
+            'store_address'                 => 'Bhalwal, District Sargodha, Punjab, Pakistan',
+            'store_phone'                   => '0312-0246309',
+            'store_hours'                   => 'Monday – Saturday: 10:00 AM – 8:00 PM PKT',
+            'store_map_zoom'                => 14,
+
             // Automated Payment Methods Activation Toggles
             'payment_cod_enabled'           => true,
             'payment_bank_enabled'          => true,

@@ -23,9 +23,9 @@ final class PageController
             'title'   => 'Contact & Concierge',
             'summary' => 'Our design consultants are available Monday through Saturday, 10:00 AM – 8:00 PM PKT.',
             'content' => [
-                'Inquiries'       => 'Looking for custom dimensions, fabric swatches, or order tracking? Contact our concierge team at support@glasscart.pk or WhatsApp at 0312-0246309.',
+                'Inquiries'          => 'Looking for custom dimensions, fabric swatches, or order tracking? Contact our concierge team at support@glasscart.pk or WhatsApp at 0312-0246309.',
                 'Trade & Architects' => 'For interior design trade discounts, hospitality projects, and volume orders, email trade@glasscart.pk.',
-                'Design Showroom' => 'GlassCart Flagship Furniture Gallery, MM Alam Road, Gulberg III, Lahore, Pakistan.',
+                'Showroom & Hub'     => 'GlassCart Furniture Experience Hub, Bhalwal, District Sargodha, Punjab, Pakistan.',
             ],
         ],
         'shipping' => [

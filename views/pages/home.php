@@ -168,3 +168,7 @@ $newArrivals = $newArrivals ?? [];
     </div>
   </section>
 <?php endif; ?>
+
+<!-- Interactive Google Maps Location Section -->
+<?php require dirname(__DIR__) . '/partials/store-location.php'; ?>
+

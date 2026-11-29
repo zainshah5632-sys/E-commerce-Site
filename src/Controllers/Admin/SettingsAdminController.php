@@ -38,10 +38,15 @@ final class SettingsAdminController
         $payload = [
             // Tab 1: General Info
             'store_name'                    => $request->string('store_name', 'GlassCart'),
-            'currency_code'                 => $request->string('currency_code', 'USD'),
-            'currency_symbol'               => $request->string('currency_symbol', '$'),
+            'currency_code'                 => $request->string('currency_code', 'PKR'),
+            'currency_symbol'               => $request->string('currency_symbol', 'Rs'),
             'contact_email'                 => $request->string('contact_email'),
             'announcement'                  => $request->string('announcement'),
+            'store_location'                => $request->string('store_location', 'Bhalwal, District Sargodha, Punjab, Pakistan'),
+            'store_address'                 => $request->string('store_address', 'Bhalwal, District Sargodha, Punjab, Pakistan'),
+            'store_phone'                   => $request->string('store_phone', '0312-0246309'),
+            'store_hours'                   => $request->string('store_hours', 'Monday – Saturday: 10:00 AM – 8:00 PM PKT'),
+            'store_map_zoom'                => max(1, min(20, (int)$request->input('store_map_zoom', 14))),
 
             // Tab 2: Payments Activation Toggles
             'payment_cod_enabled'           => $request->bool('payment_cod_enabled'),

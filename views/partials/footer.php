@@ -31,6 +31,7 @@ $storeName = settings('store_name', 'GlassCart');
         <h4>Customer Care</h4>
         <ul class="footer__links">
           <li><a href="<?= url('/page/about') ?>">Our Philosophy</a></li>
+          <li><a href="<?= url('/#our-location') ?>">Our Location</a></li>
           <li><a href="<?= url('/page/contact') ?>">Concierge Support</a></li>
           <li><a href="<?= url('/page/shipping') ?>">Shipping Rates</a></li>
           <li><a href="<?= url('/page/returns') ?>">30-Day Returns</a></li>

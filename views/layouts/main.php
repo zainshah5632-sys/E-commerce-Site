@@ -44,6 +44,9 @@
           <li><a href="<?= url('/category/bedroom') ?>" class="mobile-nav__link <?= is_active('/category/bedroom') ?>"><?= icon('arrow-right', 14) ?><span>Bedroom Suites</span></a></li>
           <li><a href="<?= url('/category/dining-office') ?>" class="mobile-nav__link <?= is_active('/category/dining-office') ?>"><?= icon('arrow-right', 14) ?><span>Dining &amp; Office</span></a></li>
           <li><a href="<?= url('/category/storage-dressing') ?>" class="mobile-nav__link <?= is_active('/category/storage-dressing') ?>"><?= icon('arrow-right', 14) ?><span>Storage &amp; Dressing</span></a></li>
+          <li class="mobile-nav__heading">Customer Care &amp; Store</li>
+          <li><a href="<?= url('/#our-location') ?>" class="mobile-nav__link"><?= icon('map-pin', 14) ?><span>Our Location</span></a></li>
+          <li><a href="<?= url('/page/contact') ?>" class="mobile-nav__link"><?= icon('phone', 14) ?><span>Contact Us</span></a></li>
         </ul>
       </nav>
 

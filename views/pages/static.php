@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $page = $page ?? ['title' => 'Information', 'summary' => '', 'content' => []];
+$slug = $slug ?? '';
 
 $iconMap = [
     'Data Collection'     => 'database',
@@ -16,6 +17,10 @@ $iconMap = [
     'Account Terms'       => 'user',
     'Product Inventory'   => 'package',
     'Governing Law'       => 'shield',
+    'Inquiries'           => 'mail',
+    'Trade & Architects'  => 'store',
+    'Showroom & Hub'      => 'map-pin',
+    'Design Showroom'     => 'map-pin',
 ];
 ?>
 <div class="container content-card-shell">
@@ -40,4 +45,10 @@ $iconMap = [
       <?php endforeach; ?>
     </div>
   </article>
+
+  <?php if ($slug === 'contact'): ?>
+    <div style="margin-top: var(--s-7);">
+      <?php require dirname(__DIR__) . '/partials/store-location.php'; ?>
+    </div>
+  <?php endif; ?>
 </div>

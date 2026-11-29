@@ -331,9 +331,143 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
                 <div class="settings-form-group">
                   <label class="settings-form-label">Server Reference Timezone</label>
                   <div class="settings-form-static">
-                    <span class="settings-badge-neutral">UTC (Coordinated Universal Time)</span>
+                    <span class="settings-badge-neutral">PKT (Pakistan Standard Time, UTC+5)</span>
                     <span class="text-xs text-slate-500">Order timestamps, audit trails, and inventory sync schedules.</span>
                   </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card: Physical Store Location & Interactive Google Map -->
+          <section class="settings-card" aria-labelledby="heading-store-location">
+            <div class="settings-card__header">
+              <div>
+                <h2 id="heading-store-location" class="settings-card__title">Store Location &amp; Interactive Google Map</h2>
+                <p class="settings-card__desc">
+                  Set the physical store location shown in the interactive Google Maps section on the homepage and contact page.
+                </p>
+              </div>
+              <span class="settings-badge-neutral" style="display: inline-flex; align-items: center; gap: 6px;">
+                <?= icon('globe', 14) ?>
+                <span>Google Maps Embed (No API Key Required)</span>
+              </span>
+            </div>
+
+            <div class="settings-card__body">
+              <div class="settings-grid-2">
+                <!-- Location Query for Google Maps -->
+                <div class="settings-form-group">
+                  <label for="set-store-location" class="settings-form-label">
+                    Google Maps Search Query / City <span class="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="set-store-location"
+                    name="store_location"
+                    class="settings-form-input"
+                    required
+                    placeholder="Bhalwal, District Sargodha, Punjab, Pakistan"
+                    value="<?= ea($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>"
+                    autocomplete="off"
+                  >
+                  <p class="settings-form-helper">The location marker pinned on the embedded Google Maps iframe and used for GPS directions.</p>
+                </div>
+
+                <!-- Display Address -->
+                <div class="settings-form-group">
+                  <label for="set-store-address" class="settings-form-label">
+                    Public Display Address
+                  </label>
+                  <input
+                    type="text"
+                    id="set-store-address"
+                    name="store_address"
+                    class="settings-form-input"
+                    placeholder="Bhalwal, District Sargodha, Punjab, Pakistan"
+                    value="<?= ea($settings['store_address'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>"
+                    autocomplete="off"
+                  >
+                  <p class="settings-form-helper">The formatted address text displayed to customers alongside the interactive map.</p>
+                </div>
+
+                <!-- Store Contact Phone -->
+                <div class="settings-form-group">
+                  <label for="set-store-phone" class="settings-form-label">
+                    Showroom / Concierge Phone
+                  </label>
+                  <input
+                    type="text"
+                    id="set-store-phone"
+                    name="store_phone"
+                    class="settings-form-input"
+                    placeholder="0312-0246309"
+                    value="<?= ea($settings['store_phone'] ?? '0312-0246309') ?>"
+                    autocomplete="off"
+                  >
+                  <p class="settings-form-helper">Official phone or WhatsApp number displayed in the store location details card.</p>
+                </div>
+
+                <!-- Store Visiting Hours -->
+                <div class="settings-form-group">
+                  <label for="set-store-hours" class="settings-form-label">
+                    Visiting &amp; Showroom Hours
+                  </label>
+                  <input
+                    type="text"
+                    id="set-store-hours"
+                    name="store_hours"
+                    class="settings-form-input"
+                    placeholder="Monday – Saturday: 10:00 AM – 8:00 PM PKT"
+                    value="<?= ea($settings['store_hours'] ?? 'Monday – Saturday: 10:00 AM – 8:00 PM PKT') ?>"
+                    autocomplete="off"
+                  >
+                  <p class="settings-form-helper">Operating schedule presented to customers visiting the store or showroom.</p>
+                </div>
+              </div>
+
+              <!-- Map Zoom Level & Preview Link -->
+              <div style="margin-top: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <label for="set-store-map-zoom" class="settings-form-label" style="margin-bottom: 0;">Map Zoom Level:</label>
+                  <select id="set-store-map-zoom" name="store_map_zoom" class="settings-form-select" style="width: auto; padding: 4px 10px;">
+                    <?php $curZoom = (int)($settings['store_map_zoom'] ?? 14); ?>
+                    <option value="12" <?= $curZoom === 12 ? 'selected' : '' ?>>12 (District View)</option>
+                    <option value="13" <?= $curZoom === 13 ? 'selected' : '' ?>>13 (City Area)</option>
+                    <option value="14" <?= $curZoom === 14 ? 'selected' : '' ?>>14 (Town Center — Recommended)</option>
+                    <option value="15" <?= $curZoom === 15 ? 'selected' : '' ?>>15 (Neighborhood Detail)</option>
+                    <option value="16" <?= $curZoom === 16 ? 'selected' : '' ?>>16 (Street Proximity)</option>
+                  </select>
+                </div>
+
+                <a
+                  href="https://maps.google.com/?q=<?= urlencode($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--ghost btn--sm"
+                  style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;"
+                >
+                  <?= icon('external-link', 14) ?>
+                  <span>Test on Google Maps</span>
+                </a>
+              </div>
+
+              <!-- Interactive Live Preview Box -->
+              <div class="settings-preview-box" style="margin-top: 1.25rem;">
+                <div class="settings-preview-box__label">
+                  <?= icon('eye', 14) ?>
+                  <span>Storefront Google Maps Live Preview</span>
+                </div>
+                <div style="border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); aspect-ratio: 21/9; min-height: 220px; background: #eae6df;">
+                  <iframe
+                    id="admin-map-preview-iframe"
+                    title="Store Location Map Preview"
+                    src="https://maps.google.com/maps?q=<?= urlencode($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>&amp;t=&amp;z=<?= (int)($settings['store_map_zoom'] ?? 14) ?>&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+                    width="100%"
+                    height="100%"
+                    style="border:0; display:block; min-height: 220px;"
+                    loading="lazy"
+                  ></iframe>
                 </div>
               </div>
             </div>
