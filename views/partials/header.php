@@ -50,22 +50,21 @@ $announcement = settings('announcement', 'Free shipping on orders over $75');
 
       <!-- User Auth State -->
       <?php if ($session->isAuthenticated()): ?>
-        <a href="<?= url('/account') ?>" class="btn btn--ghost btn--sm" aria-label="My Account">
+        <a href="<?= url('/account') ?>" class="btn btn--ghost btn--sm header-auth-btn" aria-label="My Account">
           <?= icon('user') ?>
           <span><?= e($session->userName() ?: 'Account') ?></span>
         </a>
 
-
         <!-- Sign Out Form (POST per AR §5 & T5.1) -->
-        <form action="<?= url('/logout') ?>" method="POST" style="display: inline;">
+        <form action="<?= url('/logout') ?>" method="POST" class="header-logout-form" style="display: inline;">
           <?= csrf_field() ?>
           <button type="submit" class="btn btn--ghost btn--icon" title="Sign Out" aria-label="Sign Out">
             <?= icon('logout') ?>
           </button>
         </form>
       <?php else: ?>
-        <a href="<?= url('/login') ?>" class="btn btn--ghost btn--sm">Sign In</a>
-        <a href="<?= url('/register') ?>" class="btn btn--primary btn--sm">Register</a>
+        <a href="<?= url('/login') ?>" class="btn btn--ghost btn--sm header-auth-btn">Sign In</a>
+        <a href="<?= url('/register') ?>" class="btn btn--primary btn--sm header-auth-btn">Register</a>
       <?php endif; ?>
 
       <!-- Shopping Cart Trigger -->
@@ -74,6 +73,11 @@ $announcement = settings('announcement', 'Free shipping on orders over $75');
         <span class="cart-badge" style="<?= $cartCount > 0 ? 'display:flex;' : 'display:none;' ?>">
           <?= $cartCount ?>
         </span>
+      </button>
+
+      <!-- Mobile Hamburger Menu Toggle -->
+      <button type="button" class="btn btn--ghost btn--icon mobile-nav-toggle" data-action="open-mobile-nav" aria-label="Open Navigation Menu" aria-expanded="false">
+        <?= icon('menu') ?>
       </button>
     </div>
   </div>

@@ -57,6 +57,60 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Mobile Navigation Drawer
+  const mobileNavDrawer = document.getElementById('mobile-nav-drawer');
+  const mobileNavBackdrop = document.getElementById('mobile-nav-backdrop');
+  const openMobileNavButtons = document.querySelectorAll('[data-action="open-mobile-nav"]');
+  const closeMobileNavButtons = document.querySelectorAll('[data-action="close-mobile-nav"]');
+
+  function openMobileNav() {
+    if (mobileNavDrawer && mobileNavBackdrop) {
+      mobileNavDrawer.classList.add('is-open');
+      mobileNavBackdrop.classList.add('is-open');
+      document.body.style.overflow = 'hidden';
+      openMobileNavButtons.forEach(btn => btn.setAttribute('aria-expanded', 'true'));
+      const firstFocusable = mobileNavDrawer.querySelector('button, [href], input');
+      if (firstFocusable) firstFocusable.focus();
+    }
+  }
+
+  function closeMobileNav() {
+    if (mobileNavDrawer && mobileNavBackdrop) {
+      mobileNavDrawer.classList.remove('is-open');
+      mobileNavBackdrop.classList.remove('is-open');
+      document.body.style.overflow = '';
+      openMobileNavButtons.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
+    }
+  }
+
+  openMobileNavButtons.forEach(btn => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    openMobileNav();
+  }));
+
+  closeMobileNavButtons.forEach(btn => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeMobileNav();
+  }));
+
+  if (mobileNavBackdrop) {
+    mobileNavBackdrop.addEventListener('click', closeMobileNav);
+  }
+
+  if (mobileNavDrawer) {
+    mobileNavDrawer.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => {
+        closeMobileNav();
+      });
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobileNavDrawer && mobileNavDrawer.classList.contains('is-open')) {
+      closeMobileNav();
+    }
+  });
+
   // PDP Gallery Thumbnail Switcher
   const mainImage = document.getElementById('pdp-main-image');
   const thumbs = document.querySelectorAll('.pdp-gallery__thumb');
@@ -168,47 +222,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Hero 3D interactive tilt effect on desktop
-  const heroSection = document.querySelector('.hero');
-  const heroContent = document.querySelector('.hero__content');
-  if (heroSection && heroContent && window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    let rafId = null;
-    let targetX = 0;
-    let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
-
-    function renderTilt() {
-      currentX += (targetX - currentX) * 0.1;
-      currentY += (targetY - currentY) * 0.1;
-      heroContent.style.transform = `perspective(1000px) rotateX(${currentY.toFixed(2)}deg) rotateY(${currentX.toFixed(2)}deg)`;
-      if (Math.abs(targetX - currentX) > 0.01 || Math.abs(targetY - currentY) > 0.01) {
-        rafId = requestAnimationFrame(renderTilt);
-      } else {
-        rafId = null;
-      }
-    }
-
-    heroSection.addEventListener('mousemove', (e) => {
-      const rect = heroSection.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      // Gentle tilt: max ~7 deg
-      targetX = x * 7;
-      targetY = -y * 7;
-      if (!rafId) {
-        rafId = requestAnimationFrame(renderTilt);
-      }
-    });
-
-    heroSection.addEventListener('mouseleave', () => {
-      targetX = 0;
-      targetY = 0;
-      if (!rafId) {
-        rafId = requestAnimationFrame(renderTilt);
-      }
-    });
-  }
 
   // Accessibility Font-Size Scaler
   const scaleButtons = document.querySelectorAll('[data-action="font-scale"]');

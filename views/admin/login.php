@@ -32,12 +32,12 @@ $oldIdentifier = old('identifier', old('email', ''));
       
       <!-- Brand & Security Header -->
       <div class="admin-login-brand">
-        <div class="admin-login-logo">
-          <span>G</span>
+        <div class="admin-login-logo" style="display: flex; align-items: center; justify-content: center; background: transparent; border: none; box-shadow: none;">
+          <img src="<?= asset('assets/img/logo.svg') ?>" alt="GlassCart" width="38" height="38">
         </div>
         <div class="admin-login-brand-text">
           <span class="admin-brand-title">GlassCart</span>
-          <span class="admin-brand-edition">Control Center &bull; Enterprise</span>
+          <span class="admin-brand-edition">Furniture Studio &bull; Control Center</span>
         </div>
       </div>
 

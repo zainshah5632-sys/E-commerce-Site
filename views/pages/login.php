@@ -8,8 +8,8 @@ $oldIdentifier = old('identifier', old('email', ''));
 <div class="container auth-wrapper">
   <div class="auth-card glass--strong">
     <div class="auth-header">
-      <div style="display: inline-flex; padding: var(--s-3); border-radius: var(--r-pill); background: var(--grad-brand-soft); margin-bottom: var(--s-3); color: var(--brand-600);">
-        <?= icon('log-in') ?>
+      <div style="display: inline-flex; padding: var(--s-2); border-radius: var(--r-md); background: var(--grad-brand-soft); margin-bottom: var(--s-3);">
+        <img src="<?= asset('assets/img/logo.svg') ?>" alt="GlassCart" width="36" height="36">
       </div>
       <h1>Welcome Back</h1>
       <p>Enter your credentials to access your account and orders.</p>

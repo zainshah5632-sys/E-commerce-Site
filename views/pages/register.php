@@ -7,11 +7,11 @@ $selectedCountry = old('country_code', '+1');
 <div class="container auth-wrapper">
   <div class="auth-card glass--strong">
     <div class="auth-header">
-      <div style="display: inline-flex; padding: var(--s-3); border-radius: var(--r-pill); background: var(--grad-brand-soft); margin-bottom: var(--s-3); color: var(--brand-600);">
-        <?= icon('user-plus') ?>
+      <div style="display: inline-flex; padding: var(--s-2); border-radius: var(--r-md); background: var(--grad-brand-soft); margin-bottom: var(--s-3);">
+        <img src="<?= asset('assets/img/logo.svg') ?>" alt="GlassCart" width="36" height="36">
       </div>
       <h1>Create an Account</h1>
-      <p>Join GlassCart for swift checkout and real-time order tracking.</p>
+      <p>Join GlassCart for white-glove delivery, bespoke consultation, and order tracking.</p>
     </div>
 
     <?php if (!empty($errors)): ?>
