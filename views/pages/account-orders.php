@@ -27,12 +27,12 @@ $total = $total ?? 0;
   <?php if (empty($orders)): ?>
     <!-- Centered Empty State Card Layout -->
     <div class="orders-empty-card max-w-4xl mx-auto bg-white/80 backdrop-blur-md rounded-2xl border border-slate-200/80 shadow-sm flex flex-col items-center justify-center text-center py-16 px-6 mt-6">
-      <div class="orders-empty__badge w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 mb-4">
+      <div class="orders-empty__badge w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-800 mb-4">
         <?= icon('package', 24) ?>
       </div>
       <h2 class="orders-empty__title text-xl font-bold text-slate-900 mb-2">No orders yet</h2>
       <p class="orders-empty__desc text-sm text-slate-500 max-w-md leading-relaxed mb-6">When you place orders, they will appear here with real-time tracking.</p>
-      <a href="<?= url('/shop') ?>" class="orders-empty__cta inline-flex items-center justify-center px-6 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:opacity-95 shadow-md shadow-indigo-500/20 transition active:scale-95">
+      <a href="<?= url('/shop') ?>" class="orders-empty__cta btn btn--primary">
         <span>Start Shopping</span>
       </a>
     </div>

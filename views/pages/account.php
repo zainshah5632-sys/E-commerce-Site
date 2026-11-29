@@ -8,7 +8,7 @@ $email = $email ?? '';
 $errors = $errors ?? [];
 $session = Session::instance();
 $displayName = $profile['full_name'] ?? $session->userName() ?? 'Customer';
-$selectedCountry = old('country_code', $profile['country_code'] ?? '+1');
+$selectedCountry = old('country_code', $profile['country_code'] ?? '+92');
 ?>
 <div class="container account-shell">
   <!-- Header row with aligned actions -->
@@ -135,12 +135,12 @@ $selectedCountry = old('country_code', $profile['country_code'] ?? '+1');
           </label>
           <div class="phone-input-group">
             <select name="country_code" id="acc-country-code" class="form-select phone-country-code" aria-label="Country Code">
+              <option value="+92" <?= $selectedCountry === '+92' ? 'selected' : '' ?>>+92 (PK)</option>
               <option value="+1" <?= $selectedCountry === '+1' ? 'selected' : '' ?>>+1 (US/CA)</option>
               <option value="+44" <?= $selectedCountry === '+44' ? 'selected' : '' ?>>+44 (UK)</option>
-              <option value="+92" <?= $selectedCountry === '+92' ? 'selected' : '' ?>>+92 (PK)</option>
-              <option value="+91" <?= $selectedCountry === '+91' ? 'selected' : '' ?>>+91 (IN)</option>
               <option value="+971" <?= $selectedCountry === '+971' ? 'selected' : '' ?>>+971 (AE)</option>
               <option value="+966" <?= $selectedCountry === '+966' ? 'selected' : '' ?>>+966 (SA)</option>
+              <option value="+91" <?= $selectedCountry === '+91' ? 'selected' : '' ?>>+91 (IN)</option>
               <option value="+61" <?= $selectedCountry === '+61' ? 'selected' : '' ?>>+61 (AU)</option>
               <option value="+49" <?= $selectedCountry === '+49' ? 'selected' : '' ?>>+49 (DE)</option>
               <option value="+33" <?= $selectedCountry === '+33' ? 'selected' : '' ?>>+33 (FR)</option>

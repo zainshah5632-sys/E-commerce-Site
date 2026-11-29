@@ -21,7 +21,7 @@ if (empty($enabledMethods)) {
 $defaultName = old('customer_name', $userProfile['full_name'] ?? Session::instance()->userName());
 $defaultEmail = old('email', Session::instance()->userEmail());
 $defaultPhone = old('phone', $userProfile['phone'] ?? '');
-$defaultCountryCode = old('country_code', $userProfile['country_code'] ?? '+1');
+$defaultCountryCode = old('country_code', $userProfile['country_code'] ?? '+92');
 $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) ? 'cod' : $enabledMethods[0]);
 ?>
 
@@ -112,12 +112,12 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               </label>
               <div class="phone-merged-group">
                 <select name="country_code" id="cust-country-code" class="phone-merged-select" aria-label="Country Code">
+                  <option value="+92" <?= $defaultCountryCode === '+92' ? 'selected' : '' ?>>+92 (PK)</option>
                   <option value="+1" <?= $defaultCountryCode === '+1' ? 'selected' : '' ?>>+1 (US/CA)</option>
                   <option value="+44" <?= $defaultCountryCode === '+44' ? 'selected' : '' ?>>+44 (UK)</option>
-                  <option value="+92" <?= $defaultCountryCode === '+92' ? 'selected' : '' ?>>+92 (PK)</option>
-                  <option value="+91" <?= $defaultCountryCode === '+91' ? 'selected' : '' ?>>+91 (IN)</option>
                   <option value="+971" <?= $defaultCountryCode === '+971' ? 'selected' : '' ?>>+971 (AE)</option>
                   <option value="+966" <?= $defaultCountryCode === '+966' ? 'selected' : '' ?>>+966 (SA)</option>
+                  <option value="+91" <?= $defaultCountryCode === '+91' ? 'selected' : '' ?>>+91 (IN)</option>
                   <option value="+61" <?= $defaultCountryCode === '+61' ? 'selected' : '' ?>>+61 (AU)</option>
                   <option value="+49" <?= $defaultCountryCode === '+49' ? 'selected' : '' ?>>+49 (DE)</option>
                   <option value="+33" <?= $defaultCountryCode === '+33' ? 'selected' : '' ?>>+33 (FR)</option>
@@ -279,15 +279,15 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <!-- 1. Cash on Delivery (COD) -->
               <?php if (in_array('cod', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
-                  <input type="radio" name="payment_method" value="cod" <?= $selectedPayment === 'cod' ? 'checked' : '' ?> class="mt-1 text-indigo-600 focus:ring-indigo-500">
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <strong class="text-sm font-bold text-slate-900">Cash on Delivery</strong>
+                  <input type="radio" name="payment_method" value="cod" <?= $selectedPayment === 'cod' ? 'checked' : '' ?> class="payment-rail-radio">
+                  <div class="payment-rail-content flex-1 min-w-0">
+                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
+                      <strong class="payment-rail-title text-sm font-bold text-slate-900">Cash on Delivery</strong>
                       <span class="payment-brand-badge payment-brand-badge--cod" title="COD Delivery">
                         <?= icon('truck', 16) ?>
                       </span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Pay in cash directly upon physical delivery at your door.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Pay in cash directly upon physical delivery at your door.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -295,13 +295,13 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <!-- 2. Easypaisa Mobile Wallet -->
               <?php if (in_array('easypaisa', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
-                  <input type="radio" name="payment_method" value="easypaisa" <?= $selectedPayment === 'easypaisa' ? 'checked' : '' ?> class="mt-1 text-indigo-600 focus:ring-indigo-500">
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <strong class="text-sm font-bold text-slate-900">Easypaisa</strong>
+                  <input type="radio" name="payment_method" value="easypaisa" <?= $selectedPayment === 'easypaisa' ? 'checked' : '' ?> class="payment-rail-radio">
+                  <div class="payment-rail-content flex-1 min-w-0">
+                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
+                      <strong class="payment-rail-title text-sm font-bold text-slate-900">Easypaisa</strong>
                       <span class="payment-brand-badge payment-brand-badge--easypaisa" title="Easypaisa">EP</span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Instant transfer via Easypaisa Mobile App or USSD.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Instant transfer via Easypaisa Mobile App or USSD.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -309,13 +309,13 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <!-- 3. JazzCash Mobile Account -->
               <?php if (in_array('jazzcash', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
-                  <input type="radio" name="payment_method" value="jazzcash" <?= $selectedPayment === 'jazzcash' ? 'checked' : '' ?> class="mt-1 text-indigo-600 focus:ring-indigo-500">
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <strong class="text-sm font-bold text-slate-900">JazzCash</strong>
+                  <input type="radio" name="payment_method" value="jazzcash" <?= $selectedPayment === 'jazzcash' ? 'checked' : '' ?> class="payment-rail-radio">
+                  <div class="payment-rail-content flex-1 min-w-0">
+                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
+                      <strong class="payment-rail-title text-sm font-bold text-slate-900">JazzCash</strong>
                       <span class="payment-brand-badge payment-brand-badge--jazzcash" title="JazzCash">JC</span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Instant transfer via JazzCash App or *786# menu.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Instant transfer via JazzCash App or *786# menu.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -323,15 +323,15 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <!-- 4. Direct Bank Transfer / IBAN -->
               <?php if (in_array('bank_transfer', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
-                  <input type="radio" name="payment_method" value="bank_transfer" <?= $selectedPayment === 'bank_transfer' ? 'checked' : '' ?> class="mt-1 text-indigo-600 focus:ring-indigo-500">
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <strong class="text-sm font-bold text-slate-900">Bank Transfer / Raast</strong>
+                  <input type="radio" name="payment_method" value="bank_transfer" <?= $selectedPayment === 'bank_transfer' ? 'checked' : '' ?> class="payment-rail-radio">
+                  <div class="payment-rail-content flex-1 min-w-0">
+                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
+                      <strong class="payment-rail-title text-sm font-bold text-slate-900">Bank Transfer / Raast</strong>
                       <span class="payment-brand-badge payment-brand-badge--bank" title="Bank Transfer & Raast">
                         <?= icon('store', 16) ?>
                       </span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Direct wire transfer via Online Banking, ATM, or Raast.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Direct wire transfer via Online Banking, ATM, or Raast.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -339,16 +339,16 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <!-- 5. Visa and Mastercard (Debit/Credit Cards) -->
               <?php if (in_array('card', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
-                  <input type="radio" name="payment_method" value="card" <?= $selectedPayment === 'card' ? 'checked' : '' ?> class="mt-1 text-indigo-600 focus:ring-indigo-500">
-                  <div class="flex-1">
-                    <div class="flex items-center justify-between gap-2">
-                      <strong class="text-sm font-bold text-slate-900">Cards (Visa / Mastercard)</strong>
-                      <div class="flex items-center gap-1">
-                        <svg width="24" height="15" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#1A1F71"/><path d="M12.5 14.5L14.8 5.5H16.9L14.6 14.5H12.5ZM21.3 5.7C20.9 5.5 20.2 5.3 19.3 5.3C17.2 5.3 15.7 6.4 15.7 7.9C15.7 9.1 16.8 9.7 17.6 10.1C18.4 10.5 18.7 10.8 18.7 11.2C18.7 11.8 18 12.2 17.1 12.2C16.1 12.2 15.5 12 14.7 11.6L14.4 11.5L14.1 13.5C14.7 13.8 15.8 14.1 16.9 14.1C19.2 14.1 20.7 13 20.7 11.3C20.7 9.8 19.6 9.3 18.6 8.8C18 8.5 17.6 8.3 17.6 7.9C17.6 7.5 18 7.1 18.8 7.1C19.6 7.1 20.2 7.3 20.7 7.5L20.9 7.6L21.3 5.7ZM25.4 5.5H23.7C23.1 5.5 22.7 5.7 22.4 6.3L19.3 14.5H21.5L22 13.1H24.6L24.9 14.5H26.9L25.4 5.5ZM22.5 11.5L23.6 8.2L24.2 11.5H22.5ZM11.9 5.5L9.8 11.7L9.5 10.4C9.1 9.1 7.9 7.7 6.6 7L8.5 14.5H10.7L14.1 5.5H11.9Z" fill="white"/><path d="M7.7 5.5H4.5L4.5 5.7C7 6.3 9.1 8 9.5 10.4L8.8 6.3C8.6 5.7 8.2 5.5 7.7 5.5Z" fill="#F7B600"/></svg>
-                        <svg width="24" height="15" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#0A0A0A"/><circle cx="12" cy="10" r="6" fill="#EB001B"/><circle cx="20" cy="10" r="6" fill="#F79E1B" fill-opacity="0.9"/></svg>
+                  <input type="radio" name="payment_method" value="card" <?= $selectedPayment === 'card' ? 'checked' : '' ?> class="payment-rail-radio">
+                  <div class="payment-rail-content flex-1 min-w-0">
+                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
+                      <strong class="payment-rail-title text-sm font-bold text-slate-900">Cards (Visa / Mastercard)</strong>
+                      <div class="payment-card-logos" aria-label="Visa and Mastercard accepted">
+                        <svg class="payment-card-logo" width="28" height="18" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#1A1F71"/><path d="M12.5 14.5L14.8 5.5H16.9L14.6 14.5H12.5ZM21.3 5.7C20.9 5.5 20.2 5.3 19.3 5.3C17.2 5.3 15.7 6.4 15.7 7.9C15.7 9.1 16.8 9.7 17.6 10.1C18.4 10.5 18.7 10.8 18.7 11.2C18.7 11.8 18 12.2 17.1 12.2C16.1 12.2 15.5 12 14.7 11.6L14.4 11.5L14.1 13.5C14.7 13.8 15.8 14.1 16.9 14.1C19.2 14.1 20.7 13 20.7 11.3C20.7 9.8 19.6 9.3 18.6 8.8C18 8.5 17.6 8.3 17.6 7.9C17.6 7.5 18 7.1 18.8 7.1C19.6 7.1 20.2 7.3 20.7 7.5L20.9 7.6L21.3 5.7ZM25.4 5.5H23.7C23.1 5.5 22.7 5.7 22.4 6.3L19.3 14.5H21.5L22 13.1H24.6L24.9 14.5H26.9L25.4 5.5ZM22.5 11.5L23.6 8.2L24.2 11.5H22.5ZM11.9 5.5L9.8 11.7L9.5 10.4C9.1 9.1 7.9 7.7 6.6 7L8.5 14.5H10.7L14.1 5.5H11.9Z" fill="white"/><path d="M7.7 5.5H4.5L4.5 5.7C7 6.3 9.1 8 9.5 10.4L8.8 6.3C8.6 5.7 8.2 5.5 7.7 5.5Z" fill="#F7B600"/></svg>
+                        <svg class="payment-card-logo" width="28" height="18" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#0A0A0A"/><circle cx="12" cy="10" r="6" fill="#EB001B"/><circle cx="20" cy="10" r="6" fill="#F79E1B" fill-opacity="0.9"/></svg>
                       </div>
                     </div>
-                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">Official encrypted payment gateway. Zero card numbers stored.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Official encrypted payment gateway. Zero card numbers stored.</p>
                   </div>
                 </label>
               <?php endif; ?>

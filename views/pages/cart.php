@@ -102,7 +102,7 @@ $percent = $summary['free_shipping_percent'] ?? 0;
 
       <!-- Order Summary Card -->
       <div>
-        <div class="glass--strong" style="padding: var(--s-6); position: sticky; top: calc(var(--header-h) + var(--s-4));">
+        <div class="glass--strong cart-summary-card">
           <h2 style="font-size: 1.35rem; margin-bottom: var(--s-4);">Summary</h2>
 
           <div style="display: flex; flex-direction: column; gap: var(--s-3); border-bottom: 1px solid var(--line); padding-bottom: var(--s-4); margin-bottom: var(--s-4);">

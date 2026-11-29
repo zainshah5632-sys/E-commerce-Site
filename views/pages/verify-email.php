@@ -81,7 +81,7 @@ $remainingCooldown = $remainingCooldown ?? 0;
         </label>
         
         <!-- 6 Individual Accessible Digit Inputs -->
-        <div class="otp-inputs-wrap" style="display: flex; justify-content: center; gap: 8px; margin-inline: auto;">
+        <div class="otp-inputs-wrap">
           <?php for ($i = 0; $i < 6; $i++): ?>
             <input
               type="text"
@@ -92,7 +92,6 @@ $remainingCooldown = $remainingCooldown ?? 0;
               data-index="<?= $i ?>"
               autocomplete="<?= $i === 0 ? 'one-time-code' : 'off' ?>"
               required
-              style="width: 48px; height: 56px; text-align: center; font-size: 1.5rem; font-weight: 700; font-family: monospace; padding: 0; border-radius: var(--r-md);"
               <?= $i === 0 ? 'autofocus' : '' ?>
             >
           <?php endfor; ?>

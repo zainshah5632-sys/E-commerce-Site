@@ -58,7 +58,7 @@ $statusBadge = match($order['status'] ?? 'pending') {
     </div>
 
     <!-- Details Grid -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-5); border-top: 1px solid var(--line); padding-top: var(--s-5);">
+    <div class="order-detail-grid">
       <div>
         <h3 style="font-size: 1rem; margin-bottom: var(--s-2);">Delivery Address</h3>
         <p style="font-size: 0.9rem; line-height: 1.6;">
