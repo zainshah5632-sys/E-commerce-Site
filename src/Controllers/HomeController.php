@@ -14,11 +14,11 @@ final class HomeController
     public function index(Request $request): Response
     {
         $categories = CategoryRepository::allActive();
-        $featured = ProductRepository::featured(3);
-        $newArrivals = ProductRepository::newest(4);
+        $featured = ProductRepository::featured(6);
+        $newArrivals = ProductRepository::newest(6);
 
         return Response::html(View::render('pages/home', [
-            'title'       => 'GlassCart — Modern Minimalist Hardware & Audio',
+            'title'       => 'GlassCart — Handcrafted Luxury Furniture & Modern Living',
             'categories'  => $categories,
             'featured'    => $featured,
             'newArrivals' => $newArrivals,

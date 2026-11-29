@@ -16,7 +16,7 @@ $compareCents = !empty($product['compare_at_cents']) ? (int)$product['compare_at
 $stock = (int)($product['stock'] ?? 0);
 $isOutOfStock = ($stock <= 0);
 $isLowStock = ($stock > 0 && $stock <= 5);
-$categoryName = $product['category']['name'] ?? 'Hardware';
+$categoryName = $product['category']['name'] ?? 'Furniture';
 
 $discountPercent = 0;
 if ($compareCents && $compareCents > $priceCents) {

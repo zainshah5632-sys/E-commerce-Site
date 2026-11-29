@@ -4,21 +4,24 @@
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  /* Brand Palette */
-  --brand-300: #a5b4fc;
-  --brand-400: #818cf8;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --accent-cyan: #22d3ee;
-  --accent-pink: #f472b6;
-  --accent-amber: #fbbf24;
+  /* Brand Palette — Warm Furniture Theme (Walnut, Amber Gold, Warm Beige, Charcoal) */
+  --brand-300: #d4a373;
+  --brand-400: #bc8049;
+  --brand-500: #8b5327;
+  --brand-600: #743f17;
+  --brand-700: #5a2f0f;
+  --accent-walnut: #5c3212;
+  --accent-charcoal: #1e2022;
+  --accent-cream: #faf7f2;
+  --accent-cyan: #0284c7;
+  --accent-pink: #d97706;
+  --accent-amber: #c59b27;
   --accent-emerald: #10b981;
-  --grad-brand: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
-  --grad-brand-soft: linear-gradient(135deg, rgba(99,102,241,.14), rgba(236,72,153,.10));
-  --grad-dark-mesh: radial-gradient(at 0% 0%, rgba(99,102,241,0.18) 0px, transparent 50%),
-                    radial-gradient(at 100% 100%, rgba(236,72,153,0.14) 0px, transparent 50%),
-                    #0c101c;
+  --grad-brand: linear-gradient(135deg, #743f17 0%, #9a5f30 50%, #c59b27 100%);
+  --grad-brand-soft: linear-gradient(135deg, rgba(116,63,23,.14), rgba(197,155,39,.10));
+  --grad-dark-mesh: radial-gradient(at 0% 0%, rgba(139,83,39,0.18) 0px, transparent 50%),
+                    radial-gradient(at 100% 100%, rgba(197,155,39,0.14) 0px, transparent 50%),
+                    #131211;
 
   /* Status Colors */
   --success: #059669;
@@ -30,24 +33,24 @@
   --info:    #0284c7;
   --info-bg: rgba(2, 132, 199, 0.12);
 
-  /* Light Theme Surfaces */
-  --bg-base: #f1f4fc;
-  --aurora-1: rgba(99,102,241,.28);
-  --aurora-2: rgba(236,72,153,.20);
-  --aurora-3: rgba(34,211,238,.22);
-  --glass-subtle: rgba(255,255,255,.50);
-  --glass:        rgba(255,255,255,.72);
-  --glass-strong: rgba(255,255,255,.90);
-  --glass-border: rgba(255,255,255,.82);
+  /* Light Theme Surfaces — Warm Beige, Walnut & Cream */
+  --bg-base: #fbf9f5;
+  --aurora-1: rgba(147, 88, 42, 0.18);
+  --aurora-2: rgba(197, 155, 39, 0.15);
+  --aurora-3: rgba(188, 128, 73, 0.16);
+  --glass-subtle: rgba(255,255,255,.55);
+  --glass:        rgba(255,255,255,.76);
+  --glass-strong: rgba(255,255,255,.92);
+  --glass-border: rgba(230, 222, 212, 0.82);
   --glass-edge:   inset 0 1px 0 rgba(255,255,255,.95);
-  --line: rgba(15,23,42,.08);
-  --line-strong: rgba(15,23,42,.15);
+  --line: rgba(30, 32, 34, 0.08);
+  --line-strong: rgba(30, 32, 34, 0.16);
 
-  --text-1: #0f172a;
-  --text-2: #334155;
-  --text-3: #64748b;
+  --text-1: #1e2022;
+  --text-2: #3d3b37;
+  --text-3: #6e675d;
   --on-brand: #ffffff;
-  --focus: #4f46e5;
+  --focus: #8b5327;
 
   /* Admin Dedicated Theme (Light) */
   --admin-sidebar-bg: rgba(255, 255, 255, 0.94);
@@ -56,12 +59,12 @@
   --admin-border: rgba(15, 23, 42, 0.08);
 
   /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(15,23,42,.05);
-  --shadow-sm: 0 2px 8px rgba(30,41,99,.06);
-  --shadow-md: 0 8px 24px rgba(30,41,99,.10);
-  --shadow-lg: 0 18px 48px rgba(30,41,99,.15);
-  --shadow-xl: 0 24px 64px rgba(30,41,99,.22);
-  --shadow-brand: 0 8px 24px rgba(99,102,241,.30);
+  --shadow-xs: 0 1px 2px rgba(30, 32, 34, .05);
+  --shadow-sm: 0 2px 8px rgba(60, 45, 30, .06);
+  --shadow-md: 0 8px 24px rgba(60, 45, 30, .10);
+  --shadow-lg: 0 18px 48px rgba(60, 45, 30, .14);
+  --shadow-xl: 0 24px 64px rgba(60, 45, 30, .20);
+  --shadow-brand: 0 8px 24px rgba(116, 63, 23, .26);
 
   /* Blur Filters */
   --blur-xs: 6px;
@@ -112,22 +115,22 @@
 }
 
 [data-theme="dark"] {
-  /* Dark Theme Surfaces */
-  --bg-base: #0a0e1a;
-  --aurora-1: rgba(99,102,241,.32);
-  --aurora-2: rgba(236,72,153,.20);
-  --aurora-3: rgba(34,211,238,.16);
+  /* Dark Theme Surfaces — Deep Warm Charcoal & Espresso */
+  --bg-base: #131211;
+  --aurora-1: rgba(147, 88, 42, 0.24);
+  --aurora-2: rgba(197, 155, 39, 0.16);
+  --aurora-3: rgba(116, 63, 23, 0.18);
   --glass-subtle: rgba(255,255,255,.04);
   --glass:        rgba(255,255,255,.07);
-  --glass-strong: rgba(18,24,44,.86);
-  --glass-border: rgba(255,255,255,.12);
+  --glass-strong: rgba(26, 24, 22, 0.88);
+  --glass-border: rgba(255,255,255,.10);
   --glass-edge:   inset 0 1px 0 rgba(255,255,255,.12);
   --line: rgba(255,255,255,.10);
   --line-strong: rgba(255,255,255,.18);
 
-  --text-1: #f8fafc;
-  --text-2: #cbd5e1;
-  --text-3: #94a3b8;
+  --text-1: #fbf9f5;
+  --text-2: #dad3c8;
+  --text-3: #9e9588;
 
   --success: #34d399;
   --success-bg: rgba(52, 211, 153, 0.14);
@@ -139,9 +142,9 @@
   --info-bg: rgba(56, 189, 248, 0.14);
 
   /* Admin Dedicated Theme (Dark) */
-  --admin-sidebar-bg: rgba(13, 17, 30, 0.94);
-  --admin-main-bg: #090c15;
-  --admin-card-bg: rgba(18, 24, 42, 0.82);
+  --admin-sidebar-bg: rgba(19, 18, 17, 0.94);
+  --admin-main-bg: #100f0e;
+  --admin-card-bg: rgba(26, 24, 22, 0.84);
   --admin-border: rgba(255, 255, 255, 0.08);
 
   --shadow-xs: 0 1px 2px rgba(0,0,0,.35);
@@ -149,5 +152,5 @@
   --shadow-md: 0 8px 24px rgba(0,0,0,.50);
   --shadow-lg: 0 18px 48px rgba(0,0,0,.60);
   --shadow-xl: 0 24px 64px rgba(0,0,0,.70);
-  --shadow-brand: 0 8px 24px rgba(99,102,241,.24);
+  --shadow-brand: 0 8px 24px rgba(147, 88, 42, .24);
 }

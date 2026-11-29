@@ -27,9 +27,10 @@ $announcement = settings('announcement', 'Free shipping on orders over $75');
       <ul class="nav__list">
         <li><a href="<?= url('/') ?>" class="nav__link <?= is_active('/') ?>">Home</a></li>
         <li><a href="<?= url('/shop') ?>" class="nav__link <?= is_active('/shop') ?>">Shop</a></li>
-        <li><a href="<?= url('/category/audio') ?>" class="nav__link <?= is_active('/category/audio') ?>">Audio</a></li>
-        <li><a href="<?= url('/category/wearables') ?>" class="nav__link <?= is_active('/category/wearables') ?>">Wearables</a></li>
-        <li><a href="<?= url('/category/desk-home') ?>" class="nav__link <?= is_active('/category/desk-home') ?>">Desk &amp; Home</a></li>
+        <li><a href="<?= url('/category/living-room') ?>" class="nav__link <?= is_active('/category/living-room') ?>">Living Room</a></li>
+        <li><a href="<?= url('/category/bedroom') ?>" class="nav__link <?= is_active('/category/bedroom') ?>">Bedroom</a></li>
+        <li><a href="<?= url('/category/dining-office') ?>" class="nav__link <?= is_active('/category/dining-office') ?>">Dining &amp; Office</a></li>
+        <li><a href="<?= url('/category/storage-dressing') ?>" class="nav__link <?= is_active('/category/storage-dressing') ?>">Storage &amp; Dressing</a></li>
       </ul>
     </nav>
 

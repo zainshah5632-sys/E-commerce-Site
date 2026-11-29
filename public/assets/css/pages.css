@@ -128,7 +128,7 @@
   perspective: 1000px;
 }
 
-/* Ambient Radial Glow Underneath */
+/* Ambient Radial Glow Underneath — Warm Walnut Amber Glow */
 .hero::before {
   content: "";
   position: absolute;
@@ -139,8 +139,8 @@
   height: clamp(220px, 45vw, 440px);
   background: radial-gradient(
     ellipse at center,
-    rgba(99, 102, 241, 0.16) 0%,
-    rgba(192, 38, 211, 0.1) 40%,
+    rgba(147, 88, 42, 0.18) 0%,
+    rgba(197, 155, 39, 0.12) 40%,
     transparent 72%
   );
   filter: blur(55px);
@@ -151,8 +151,8 @@
 [data-theme="dark"] .hero::before {
   background: radial-gradient(
     ellipse at center,
-    rgba(99, 102, 241, 0.28) 0%,
-    rgba(192, 38, 211, 0.18) 45%,
+    rgba(147, 88, 42, 0.28) 0%,
+    rgba(197, 155, 39, 0.18) 45%,
     transparent 70%
   );
   filter: blur(65px);
@@ -297,19 +297,19 @@
 .hero__gradient-text {
   background: linear-gradient(
     135deg,
-    #4f46e5 0%,
-    #7c3aed 20%,
-    #c026d3 40%,
-    #e879f9 55%,
-    #818cf8 75%,
-    #4f46e5 100%
+    #743f17 0%,
+    #a26535 25%,
+    #c59b27 45%,
+    #e6c875 55%,
+    #9a5f30 75%,
+    #743f17 100%
   );
   background-size: 250% auto;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   animation: textShimmer 6s linear infinite;
   display: inline;
-  filter: drop-shadow(0 4px 14px rgba(129, 140, 248, 0.25));
+  filter: drop-shadow(0 4px 14px rgba(197, 155, 39, 0.25));
   position: relative;
 }
 

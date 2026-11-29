@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$pageTitle = $title ?? 'GlassCart — Modern Minimalist Hardware & Audio';
-$pageDesc = $description ?? 'GlassCart: Premium acoustic audio instruments, biometrics, and desk ergonomics with pure translucency.';
+$pageTitle = $title ?? 'GlassCart — Handcrafted Luxury Furniture & Modern Living';
+$pageDesc = $description ?? 'GlassCart: Handcrafted solid wood furniture, luxury Chesterfield sofas, Italian leather recliners, and bespoke living suites across Pakistan.';
 $ogImg = $ogImage ?? asset('assets/img/og-default.svg');
 $canonical = $canonicalUrl ?? url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 ?>

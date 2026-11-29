@@ -30,7 +30,7 @@ $allTotal = $allTotal ?? $total;
     </div>
 
     <h1 style="font-size: 2.25rem;">
-      <?= e($activeCategory ? $activeCategory['name'] : 'All Hardware & Accessories') ?>
+      <?= e($activeCategory ? $activeCategory['name'] : 'Luxury Furniture Collection') ?>
     </h1>
     <?php if ($activeCategory && !empty($activeCategory['description'])): ?>
       <p style="margin-top: var(--s-1); max-width: 680px;"><?= e($activeCategory['description']) ?></p>
@@ -158,7 +158,7 @@ $allTotal = $allTotal ?? $total;
             <span class="badge badge--brand"><?= e($activeCategory['name']) ?></span>
           <?php endif; ?>
           <?php if (!empty($minPrice) || !empty($maxPrice)): ?>
-            <span class="badge badge--brand">Price: $<?= e($minPrice ?: '0') ?> &ndash; $<?= e($maxPrice ?: '&infin;') ?></span>
+            <span class="badge badge--brand">Price: <?= e(settings('currency_symbol', 'Rs')) ?> <?= e($minPrice ?: '0') ?> &ndash; <?= e(settings('currency_symbol', 'Rs')) ?> <?= e($maxPrice ?: '∞') ?></span>
           <?php endif; ?>
           <a href="<?= url('/shop') ?>" style="font-size: 0.82rem; color: var(--brand-500); font-weight: 600; margin-left: var(--s-2);">Clear all</a>
         </div>

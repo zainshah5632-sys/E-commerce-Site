@@ -12,18 +12,18 @@ $storeName = settings('store_name', 'GlassCart');
           <span><?= e($storeName) ?></span>
         </div>
         <p style="font-size: 0.9rem; max-width: 280px;">
-          Precision transducers, wearable intelligence, and sculptural desk hardware encased in frosted clarity.
+          Masterfully crafted living room, bedroom, dining, and storage furniture designed with solid hardwoods, rich velvets, and timeless aesthetics.
         </p>
       </div>
 
       <div class="footer__col">
         <h4>Collection</h4>
         <ul class="footer__links">
-          <li><a href="<?= url('/shop') ?>">All Hardware</a></li>
-          <li><a href="<?= url('/category/audio') ?>">Acoustic &amp; Studio</a></li>
-          <li><a href="<?= url('/category/wearables') ?>">Biometric Wearables</a></li>
-          <li><a href="<?= url('/category/desk-home') ?>">Desk &amp; Lighting</a></li>
-          <li><a href="<?= url('/category/accessories') ?>">Cables &amp; Anchors</a></li>
+          <li><a href="<?= url('/shop') ?>">All Furniture</a></li>
+          <li><a href="<?= url('/category/living-room') ?>">Living Room</a></li>
+          <li><a href="<?= url('/category/bedroom') ?>">Bedroom Suites</a></li>
+          <li><a href="<?= url('/category/dining-office') ?>">Dining &amp; Office</a></li>
+          <li><a href="<?= url('/category/storage-dressing') ?>">Storage &amp; Dressing</a></li>
         </ul>
       </div>
 

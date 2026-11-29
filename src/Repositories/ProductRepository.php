@@ -18,211 +18,727 @@ final class ProductRepository
     public static function defaults(): array
     {
         return [
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000001',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000001',
-                'name'              => 'Aura One Wireless Headphones',
-                'slug'              => 'aura-one-wireless-headphones',
-                'short_description' => 'Active noise-canceling studio cans with custom 40mm beryllium drivers.',
-                'description'       => 'Engineered for discerning audiophiles and focused professionals alike. Aura One features adaptive spatial acoustic tuning, low-latency Bluetooth 5.3, and plush memory-foam ear cushions wrapped in breathable vegan leather for all-day listening.',
-                'price_cents'       => 480000,
-                'compare_at_cents'  => 550000,
-                'sku'               => 'AUD-AURA-1',
-                'stock'             => 35,
-                'images'            => ['/assets/img/products/aura-one-wireless-headphones.jpg'],
-                'is_active'         => true,
-                'is_featured'       => true,
-                'created_at'        => '2026-10-01T12:00:00Z',
-                'category'          => ['name' => 'Audio', 'slug' => 'audio'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000002',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000001',
-                'name'              => 'Clarity Desktop Studio Monitors',
-                'slug'              => 'clarity-desktop-studio-monitors',
-                'short_description' => 'Pair of compact reference speakers with transparent acrylic waveguide.',
-                'description'       => 'Delivers an uncolored flat-frequency profile that elevates nearfield production and critical listening. Each monitor features custom acoustic waveguides and discrete Class-D amplification for pristine high-fidelity sound.',
-                'price_cents'       => 420000,
-                'compare_at_cents'  => null,
-                'sku'               => 'AUD-CLAR-2',
-                'stock'             => 18,
-                'images'            => ['/assets/img/products/clarity-desktop-studio-monitors.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:05:00Z',
-                'category'          => ['name' => 'Audio', 'slug' => 'audio'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000003',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000001',
-                'name'              => 'Pulse True Wireless Earbuds',
-                'slug'              => 'pulse-true-wireless-earbuds',
-                'short_description' => 'Sweatproof in-ear buds with transparency mode and 32-hour battery life.',
-                'description'       => 'Designed for movement and daily commute. Pulse earbuds seal comfortably with silicone contour tips and incorporate environmental beamforming microphones for crystal-clear voice transmission.',
-                'price_cents'       => 350000,
-                'compare_at_cents'  => 420000,
-                'sku'               => 'AUD-PULS-3',
-                'stock'             => 42,
-                'images'            => ['/assets/img/products/pulse-true-wireless-earbuds.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:10:00Z',
-                'category'          => ['name' => 'Audio', 'slug' => 'audio'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000004',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000002',
-                'name'              => 'Vektor Chrono Smartwatch',
-                'slug'              => 'vektor-chrono-smartwatch',
-                'short_description' => 'Titanium unibody smartwatch with sapphire crystal display and health telemetry.',
-                'description'       => 'Blending Scandinavian horology with modern health intelligence. Vektor monitors continuous heart rate variability, skin temperature, and sleep cycles while delivering seamless notifications with a 10-day battery reserve.',
-                'price_cents'       => 500000,
-                'compare_at_cents'  => 580000,
-                'sku'               => 'WEAR-VEK-1',
-                'stock'             => 25,
-                'images'            => ['/assets/img/products/vektor-chrono-smartwatch.jpg'],
-                'is_active'         => true,
-                'is_featured'       => true,
-                'created_at'        => '2026-10-01T12:15:00Z',
-                'category'          => ['name' => 'Wearables', 'slug' => 'wearables'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000005',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000002',
-                'name'              => 'Lumen Blue-Light Frames',
-                'slug'              => 'lumen-blue-light-frames',
-                'short_description' => 'Ultralight acetate frames with anti-reflective visual wellness lenses.',
-                'description'       => 'Alleviate digital eye strain during marathon creative sessions. Lumen frames feature precision optical filtration that blocks 420nm high-energy blue wavelengths without color distortion.',
-                'price_cents'       => 290000,
-                'compare_at_cents'  => null,
-                'sku'               => 'WEAR-LUM-2',
-                'stock'             => 50,
-                'images'            => ['/assets/img/products/lumen-blue-light-frames.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:20:00Z',
-                'category'          => ['name' => 'Wearables', 'slug' => 'wearables'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000006',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000002',
-                'name'              => 'Apex Performance Fitness Ring',
-                'slug'              => 'apex-performance-fitness-ring',
-                'short_description' => 'Aerospace ceramic smart ring tracking recovery and athletic strain.',
-                'description'       => 'A featherweight smart ring that disappears on your finger. Apex captures nocturnal metrics, resting vitals, and cardio recovery trends without distracting touchscreens or vibrations.',
-                'price_cents'       => 450000,
-                'compare_at_cents'  => null,
-                'sku'               => 'WEAR-APX-3',
-                'stock'             => 0,
-                'images'            => ['/assets/img/products/apex-performance-fitness-ring.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:25:00Z',
-                'category'          => ['name' => 'Wearables', 'slug' => 'wearables'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000007',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000003',
-                'name'              => 'Horizon Linear Desk Lamp',
-                'slug'              => 'horizon-linear-desk-lamp',
-                'short_description' => 'Sculpted aluminum task lamp with capacitive touch dimming and warm-to-cool LED.',
-                'description'       => 'Illuminate your creative workspace with glare-free edge-lit optics. Horizon balances a weighted brushed aluminum cantilever base with infinitely variable color temperature presets from 2700K to 6500K.',
-                'price_cents'       => 380000,
-                'compare_at_cents'  => null,
-                'sku'               => 'DSK-HOR-1',
-                'stock'             => 20,
-                'images'            => ['/assets/img/products/horizon-linear-desk-lamp.jpg'],
-                'is_active'         => true,
-                'is_featured'       => true,
-                'created_at'        => '2026-10-01T12:30:00Z',
-                'category'          => ['name' => 'Desk & Home', 'slug' => 'desk-home'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000008',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000003',
-                'name'              => 'Prism Solid Acrylic Laptop Stand',
-                'slug'              => 'prism-solid-acrylic-laptop-stand',
-                'short_description' => 'Laser-polished transparent riser promoting optimal ergonomic eye height.',
-                'description'       => 'Crafted from thick structural acrylic with polished chamfered bevels. Prism elevates any notebook up to 16 inches for improved posture and increased passive thermal airflow.',
-                'price_cents'       => 260000,
-                'compare_at_cents'  => null,
-                'sku'               => 'DSK-PRM-2',
-                'stock'             => 30,
-                'images'            => ['/assets/img/products/prism-solid-acrylic-laptop-stand.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:35:00Z',
-                'category'          => ['name' => 'Desk & Home', 'slug' => 'desk-home'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000009',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000003',
-                'name'              => 'Vertex Felt & Cork Desk Mat',
-                'slug'              => 'vertex-felt-cork-desk-mat',
-                'short_description' => 'Dual-surface reversible desk pad dampening keyboard resonance.',
-                'description'       => 'Organize your desk surface in understated elegance. Vertex pairs high-density merino wool felt on one face with natural Portuguese non-slip cork on the other.',
-                'price_cents'       => 240000,
-                'compare_at_cents'  => null,
-                'sku'               => 'DSK-VTX-3',
-                'stock'             => 55,
-                'images'            => ['/assets/img/products/vertex-felt-cork-desk-mat.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:40:00Z',
-                'category'          => ['name' => 'Desk & Home', 'slug' => 'desk-home'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000010',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000004',
-                'name'              => 'Flux Braided Thunderbolt Cable (2m)',
-                'slug'              => 'flux-braided-thunderbolt-cable-2m',
-                'short_description' => 'Reinforced 40Gbps data transfer and 100W Power Delivery cable with silicone ties.',
-                'description'       => 'Built with rugged ballistic nylon outer weave and CNC alloy housings. Flux ensures full Thunderbolt 4 data rates, dual 4K video bandwidth, and rapid high-wattage device charging.',
-                'price_cents'       => 220000,
-                'compare_at_cents'  => null,
-                'sku'               => 'ACC-FLX-1',
-                'stock'             => 60,
-                'images'            => ['/assets/img/products/flux-braided-thunderbolt-cable-2m.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:45:00Z',
-                'category'          => ['name' => 'Accessories', 'slug' => 'accessories'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000011',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000004',
-                'name'              => 'Kinetics Magnetic Cable Anchor',
-                'slug'              => 'kinetics-magnetic-cable-anchor',
-                'short_description' => 'Weighted steel desk puck with interchangeable silicone magnetic cord collars.',
-                'description'       => 'Keep your charging and peripheral cables right where you need them. Kinetics anchors securely to any desktop via micro-suction tape and guides cables smoothly into place.',
-                'price_cents'       => 200000,
-                'compare_at_cents'  => null,
-                'sku'               => 'ACC-KIN-2',
-                'stock'             => 40,
-                'images'            => ['/assets/img/products/kinetics-magnetic-cable-anchor.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:50:00Z',
-                'category'          => ['name' => 'Accessories', 'slug' => 'accessories'],
-            ],
-            [
-                'id'                => 'a1000000-0000-0000-0000-000000000012',
-                'category_id'       => 'c1000000-0000-0000-0000-000000000004',
-                'name'              => 'Nexus Anodized Multi-Port Hub',
-                'slug'              => 'nexus-anodized-multi-port-hub',
-                'short_description' => '7-in-1 compact USB-C hub supporting HDMI 4K60, UHS-II SD, and pass-through power.',
-                'description'       => 'The quintessential travel companion for laptop creators. Nexus packs high-speed memory card readers, dual USB 3.2 Gen 2 ports, and 100W power delivery into an aluminum shell.',
-                'price_cents'       => 320000,
-                'compare_at_cents'  => null,
-                'sku'               => 'ACC-NEX-3',
-                'stock'             => 22,
-                'images'            => ['/assets/img/products/nexus-anodized-multi-port-hub.jpg'],
-                'is_active'         => true,
-                'is_featured'       => false,
-                'created_at'        => '2026-10-01T12:55:00Z',
-                'category'          => ['name' => 'Accessories', 'slug' => 'accessories'],
-            ],
-        ];
+  0 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000001',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Royal Velvet Chesterfield 3-Seater Sofa',
+    'slug' => 'royal-velvet-chesterfield-sofa',
+    'short_description' => 'Handcrafted deep button-tufted Chesterfield sofa in emerald royal velvet with solid brass castors.',
+    'description' => 'The epitome of classic luxury and timeless grandeur. Handcrafted with kiln-dried solid teak framing, deep diamond button-tufting, high-resilience memory foam cushioning, and upholstered in plush stain-resistant royal velvet. Includes solid brass castor wheels and two matching bolster cushions.
+
+• Dimensions: W: 225cm × D: 95cm × H: 78cm (Seat Height: 45cm]
+• Materials: Solid Seasoned Teak Frame, High-Resilience Foam, Premium Dutch Velvet, Solid Brass Hardware
+• Available Colors: Emerald Green, Midnight Navy, Warm Charcoal
+• Assembly: Pre-assembled (Only brass feet require attachment]',
+    'price_cents' => 14500000,
+    'compare_at_cents' => 16500000,
+    'sku' => 'LIV-SOF-001',
+    'stock' => 14,
+    'images' => 
+    [
+      0 => '/assets/img/products/royal-velvet-chesterfield-sofa.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T10:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  1 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000002',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Nordic L-Shaped Sectional Fabric Sofa',
+    'slug' => 'nordic-l-shaped-sectional-sofa',
+    'short_description' => 'Expansive modular sectional sofa with reversible chaise and textured oat woven upholstery.',
+    'description' => 'Designed for expansive modern family living. The Nordic modular sectional features a reversible chaise lounge, feather-blend top layer over pocket-spring seat cushions, and removable easy-clean woven fabric covers resting on solid tapered oak legs.
+
+• Dimensions: W: 280cm × D: 165cm (Chaise] / 92cm (Sofa] × H: 84cm
+• Materials: Solid Kiln-Dried Pine & Oak, High-Density Foam + Duck Down Blend, Textured Poly-Linen Fabric
+• Available Colors: Oat Beige, Warm Stone, Fog Grey
+• Care: Removable dry-cleanable cushion covers',
+    'price_cents' => 17500000,
+    'compare_at_cents' => 19500000,
+    'sku' => 'LIV-SOF-002',
+    'stock' => 10,
+    'images' => 
+    [
+      0 => '/assets/img/products/nordic-l-shaped-sectional-sofa.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T11:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  2 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000003',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Milano Luxury Italian Leather Recliner Sofa',
+    'slug' => 'milano-luxury-leather-recliner-sofa',
+    'short_description' => 'Top-grain Italian leather 3-seater sofa with dual whisper-quiet power recliners and USB ports.',
+    'description' => 'Unrivaled relaxation meets Italian contemporary design. Hand-tailored in supple full-grain cognac leather, equipped with dual German-engineered electric power reclining mechanisms, adjustable articulating headrests, and integrated discreet USB-C charging ports.
+
+• Dimensions: W: 215cm × D: 98cm (Reclined: 155cm] × H: 96cm
+• Materials: Solid Steel Reclining Mechanism, Kiln-Dried Hardwood Frame, Full-Grain Italian Leather
+• Available Colors: Cognac Tan, Espresso Brown, Onyx Black
+• Features: Dual independent whisper-quiet electric motors, USB-C ports',
+    'price_cents' => 19500000,
+    'compare_at_cents' => NULL,
+    'sku' => 'LIV-SOF-003',
+    'stock' => 8,
+    'images' => 
+    [
+      0 => '/assets/img/products/milano-luxury-leather-recliner-sofa.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T12:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  3 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000004',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Solid Walnut Wood Mid-Century Coffee Table',
+    'slug' => 'solid-walnut-mid-century-coffee-table',
+    'short_description' => 'Organic curved coffee table handcrafted from American black walnut with slatted magazine shelf.',
+    'description' => 'Inspired by 1950s Danish modernism. Features bevelled organic edges, soft rounded corners, and a lower slatted storage shelf for art books and magazines. Finished in protective natural matte lacquer that highlights deep walnut grain patterns.
+
+• Dimensions: L: 120cm × W: 60cm × H: 44cm
+• Materials: 100% Solid American Black Walnut Wood, Brass Joinery
+• Finish: Natural Matte Protective Polyurethane Lacquer
+• Warranty: 10-Year Craftsmanship Guarantee',
+    'price_cents' => 4200000,
+    'compare_at_cents' => 4800000,
+    'sku' => 'LIV-TAB-004',
+    'stock' => 22,
+    'images' => 
+    [
+      0 => '/assets/img/products/solid-walnut-mid-century-coffee-table.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T13:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  4 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000005',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Marble-Top Geometric Nesting Coffee Tables',
+    'slug' => 'marble-top-geometric-nesting-tables',
+    'short_description' => 'Set of two nesting round coffee tables featuring genuine Calacatta marble and brushed gold iron frames.',
+    'description' => 'Sculptural versatility for contemporary living rooms. Hand-cut natural white marble tops with subtle grey veining, sealed with stain-resistant coating and supported by interlocking geometric brushed brass-finished stainless steel bases.
+
+• Dimensions: Large: Dia 80cm × H: 46cm | Small: Dia 60cm × H: 40cm
+• Materials: Natural Calacatta White Marble, Brushed Brass Stainless Steel
+• Features: Fully nesting design saves space when needed
+• Weight: 34 kg total',
+    'price_cents' => 5800000,
+    'compare_at_cents' => NULL,
+    'sku' => 'LIV-TAB-005',
+    'stock' => 16,
+    'images' => 
+    [
+      0 => '/assets/img/products/marble-top-geometric-nesting-tables.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T14:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  5 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000006',
+    'category_id' => 'c2000000-0000-0000-0000-000000000001',
+    'name' => 'Contemporary Boucle Accent Lounge Chair',
+    'slug' => 'contemporary-boucle-accent-chair',
+    'short_description' => 'Curvaceous cocoon armchair upholstered in tactile cream boucle fabric with dark walnut legs.',
+    'description' => 'A statement seating sculpture designed to cradle the body. Features generous high-density foam cushioning upholstered in textured off-white heavy boucle wool, balanced on slender splayed walnut legs with brushed brass caps.
+
+• Dimensions: W: 82cm × D: 80cm × H: 76cm (Seat Height: 42cm]
+• Materials: Heavy Curly Boucle Wool Fabric, Solid Walnut Legs, High-Density Moulded Foam
+• Available Colors: Cream Ivory, Warm Sand, Charcoal Tweed
+• Comfort: Ergonomic wrap-around backrest support',
+    'price_cents' => 4800000,
+    'compare_at_cents' => 5500000,
+    'sku' => 'LIV-CHR-006',
+    'stock' => 18,
+    'images' => 
+    [
+      0 => '/assets/img/products/contemporary-boucle-accent-chair.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T15:00:00Z',
+    'category' => 
+    [
+      'name' => 'Living Room',
+      'slug' => 'living-room',
+    ],
+  ],
+  6 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000007',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Sultan Solid Teak Wood King-Size Bed',
+    'slug' => 'sultan-solid-teak-king-bed',
+    'short_description' => 'Grand king bed handcrafted from Pakistani seasoned teak with rattan headboard accents and solid slats.',
+    'description' => 'Master craftsman quality built to last generations. Features a towering architectural headboard inset with natural hand-woven Indonesian cane rattan, supported by reinforced solid teak center beams and noise-free acoustic wooden slats.
+
+• Dimensions: L: 215cm × W: 195cm × H: 130cm (Mattress fit: 180×200cm King]
+• Materials: 100% Solid Seasoned Teak Wood, Natural Handwoven Rattan, Solid Pine Slats
+• Finish: Hand-rubbed organic wax and matte oil finish
+• Support: Multi-beam heavy-duty center support legs',
+    'price_cents' => 16500000,
+    'compare_at_cents' => 18500000,
+    'sku' => 'BED-KNG-001',
+    'stock' => 11,
+    'images' => 
+    [
+      0 => '/assets/img/products/sultan-solid-teak-king-bed.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T16:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  7 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000008',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Elegance Velvet Tufted Double Bed Frame',
+    'slug' => 'elegance-velvet-tufted-double-bed',
+    'short_description' => 'Boutique hotel-style double bed with plush diamond-tufted tall headboard and champagne velvet.',
+    'description' => 'Transform your master bedroom into a 5-star sanctuary. Boasting an extra-tall 140cm headboard with hand-pulled deep button tufting, padded upholstered rails, and solid beechwood interior framing with acoustic soundproofing gasket tape.
+
+• Dimensions: L: 210cm × W: 165cm × H: 140cm (Mattress fit: 150×200cm Queen/Double]
+• Materials: Belgian Plush Velvet, Solid Beechwood Internal Frame, High-Resilience Foam
+• Available Colors: Champagne Beige, Dove Grey, Royal Emerald
+• Design: Deep diamond tufting with velvet covered buttons',
+    'price_cents' => 12500000,
+    'compare_at_cents' => 14000000,
+    'sku' => 'BED-DBL-002',
+    'stock' => 15,
+    'images' => 
+    [
+      0 => '/assets/img/products/elegance-velvet-tufted-double-bed.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T17:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  8 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000009',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Minimalist Japanese Low Platform Bed',
+    'slug' => 'minimalist-japanese-platform-bed',
+    'short_description' => 'Zen-inspired low-profile platform bed with floating cantilever side shelves in natural ash wood.',
+    'description' => 'Embrace tranquility and decluttered serenity. Designed with low-to-the-ground proportions, wide perimeter ledges that double as bedside ledges, and integrated floating nightstand shelves crafted from solid ash wood.
+
+• Dimensions: L: 220cm × W: 200cm × H: 65cm (Platform Height: 20cm]
+• Materials: Solid White Ash Wood, Natural Vegetable-Oil Matte Finish
+• Design: Grounded Zen profile promotes calm sleeping environment
+• Hardware: Hidden German steel assembly connectors',
+    'price_cents' => 8800000,
+    'compare_at_cents' => NULL,
+    'sku' => 'BED-PLT-003',
+    'stock' => 12,
+    'images' => 
+    [
+      0 => '/assets/img/products/minimalist-japanese-platform-bed.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T18:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  9 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000010',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Artisan Modern Oak Wood Double Bed with Storage',
+    'slug' => 'artisan-oak-double-bed-with-storage',
+    'short_description' => 'European white oak double bed featuring 4 spacious soft-close underbed pull-out drawers.',
+    'description' => 'Beauty meets supreme functionality. Features a clean architectural slatted headboard and four expansive smooth-gliding solid wood drawers integrated seamlessly beneath the platform, offering massive concealed storage for linens and duvets.
+
+• Dimensions: L: 210cm × W: 160cm × H: 110cm
+• Materials: Solid European White Oak & Oak Veneer, Heavy-Duty Blum Soft-Close Runners
+• Storage: 4 deep underbed drawers (2 on each side]
+• Drawer capacity: 35 kg per drawer',
+    'price_cents' => 13500000,
+    'compare_at_cents' => NULL,
+    'sku' => 'BED-STR-004',
+    'stock' => 9,
+    'images' => 
+    [
+      0 => '/assets/img/products/artisan-oak-double-bed-with-storage.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T19:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  10 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000011',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Serenade Upholstered Wingback King Bed',
+    'slug' => 'serenade-upholstered-wingback-bed',
+    'short_description' => 'Architectural wingback king bed frame upholstered in textured warm cream linen blend.',
+    'description' => 'Sheltered intimacy and refined silhouettes. The Serenade features sculptural tapered wingback returns on either side of the headboard, tailored welt piping, and sturdy recessed wooden legs that create a light, floating silhouette.
+
+• Dimensions: L: 220cm × W: 205cm × H: 135cm (Mattress fit: 180×200cm King]
+• Materials: Textured Heavy Linen-Cotton Blend, Kiln-Dried Solid Pine Frame
+• Available Colors: Warm Cream, Textured Taupe, Slate Navy
+• Features: Acoustic upholstered headboard dampens ambient bedroom noise',
+    'price_cents' => 15500000,
+    'compare_at_cents' => 17500000,
+    'sku' => 'BED-WNG-005',
+    'stock' => 8,
+    'images' => 
+    [
+      0 => '/assets/img/products/serenade-upholstered-wingback-bed.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T20:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  11 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000012',
+    'category_id' => 'c2000000-0000-0000-0000-000000000002',
+    'name' => 'Classic Single Bed with Ergonomic Slats',
+    'slug' => 'classic-single-bed-ergonomic-slats',
+    'short_description' => 'Compact minimalist solid wood single bed ideal for guest rooms, teen bedrooms, or studio living.',
+    'description' => 'Built with timeless Scandinavian proportions and solid pinewood construction. Features a gently slanted headboard for comfortable reading posture, reinforced joint hardware, and curved sprung birch slats for spine support.
+
+• Dimensions: L: 205cm × W: 100cm × H: 85cm (Mattress fit: 90×200cm Single]
+• Materials: Solid Scandinavian Pine Wood, Birch Sprung Slats
+• Available Colors: Natural Pine, Warm White, Nordic Grey
+• Assembly: Easy 20-minute setup with included precision hex tool',
+    'price_cents' => 3800000,
+    'compare_at_cents' => 4400000,
+    'sku' => 'BED-SNG-006',
+    'stock' => 25,
+    'images' => 
+    [
+      0 => '/assets/img/products/classic-single-bed-ergonomic-slats.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T21:00:00Z',
+    'category' => 
+    [
+      'name' => 'Bedroom',
+      'slug' => 'bedroom',
+    ],
+  ],
+  12 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000013',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Monarch 6-Seater Solid Sheesham Dining Table',
+    'slug' => 'monarch-6-seater-sheesham-dining-table',
+    'short_description' => 'Heavy solid Indian rosewood (Sheesham] dining table with rich natural grain and live bevelled edges.',
+    'description' => 'The centerpiece of memorable dinner parties. Meticulously handcrafted from 100% seasoned Sheesham rosewood, celebrated for its interlocking golden-brown grain patterns. Treated with moisture-resistant and heat-resistant satin polyurethane topcoat.
+
+• Dimensions: L: 190cm × W: 95cm × H: 76cm (Comfortably seats 6 to 8 people]
+• Materials: 100% Solid Seasoned Sheesham Wood (Rosewood]
+• Finish: Food-safe natural rosewood stain with satin protective coat
+• Tabletop Thickness: 4.5cm solid timber',
+    'price_cents' => 11500000,
+    'compare_at_cents' => 13000000,
+    'sku' => 'DIN-TAB-001',
+    'stock' => 14,
+    'images' => 
+    [
+      0 => '/assets/img/products/monarch-6-seater-sheesham-dining-table.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-01T22:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  13 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000014',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Scandi Minimalist 4-Seater Dining Set with Benches',
+    'slug' => 'scandi-minimalist-4-seater-dining-set',
+    'short_description' => 'Complete dining suite comprising 1 solid oak dining table and 2 matching space-saving slide-in benches.',
+    'description' => 'Smart, convivial dining for contemporary apartments. Features rounded corners, sturdy trestle legs, and two matching benches that tuck completely beneath the table when not in use to maximize room flow.
+
+• Dimensions: Table: L: 140cm × W: 80cm × H: 75cm | Bench: L: 120cm × W: 35cm × H: 45cm
+• Materials: Solid White Oak & Oak Engineered Core, Non-Toxic Matte Poly Finish
+• Set Includes: 1 Dining Table + 2 Full-Length Matching Benches
+• Seating Capacity: 4 to 6 people',
+    'price_cents' => 8500000,
+    'compare_at_cents' => 9500000,
+    'sku' => 'DIN-SET-002',
+    'stock' => 12,
+    'images' => 
+    [
+      0 => '/assets/img/products/scandi-minimalist-4-seater-dining-set.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-01T23:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  14 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000015',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Set of 4 Velvet Dining Chairs with Brass Legs',
+    'slug' => 'velvet-dining-chairs-set-of-4',
+    'short_description' => 'Set of 4 curved ergonomic dining chairs upholstered in stain-resistant velvet with electroplated brass legs.',
+    'description' => 'Inject opulent sophistication into your dining area. Features curved ergonomic backrests, high-resilience foam padding, and sturdy tapered metal legs finished in polished gold brass with non-scratch silicone floor glides.
+
+• Dimensions: W: 50cm × D: 54cm × H: 82cm (Seat Height: 47cm]
+• Materials: Stain-Resistant Velour, Steel Core Legs with Brass Electroplating, High-Density Foam
+• Available Colors: Forest Green, Midnight Blue, Warm Charcoal
+• Quantity: Set of 4 Chairs included',
+    'price_cents' => 5400000,
+    'compare_at_cents' => 6200000,
+    'sku' => 'DIN-CHR-003',
+    'stock' => 20,
+    'images' => 
+    [
+      0 => '/assets/img/products/velvet-dining-chairs-set-of-4.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-02T00:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  15 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000016',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Executive High-Back Ergonomic Leather Office Chair',
+    'slug' => 'executive-high-back-leather-office-chair',
+    'short_description' => 'Premium top-grain leather executive chair with dynamic lumbar support, tilt-lock, and 4D armrests.',
+    'description' => 'Engineered for 12+ hour peak productivity and supreme comfort. Features butter-soft top-grain leather, multi-density segmented foam padding, Class 4 heavy-duty pneumatic gas lift, 3-position synchro-tilt mechanism, and polished aluminum alloy 5-star base.
+
+• Dimensions: W: 68cm × D: 66cm × H: 118-126cm (Seat Height: 46-54cm]
+• Materials: Genuine Top-Grain Nappa Leather, Die-Cast Aluminum Base, Class-4 Gas Cylinder
+• Adjustments: Pneumatic height, 3-stage recline lock, adjustable dynamic lumbar pad
+• Weight Capacity: 160 kg certified',
+    'price_cents' => 4500000,
+    'compare_at_cents' => 5200000,
+    'sku' => 'OFF-CHR-004',
+    'stock' => 28,
+    'images' => 
+    [
+      0 => '/assets/img/products/executive-high-back-leather-office-chair.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-02T01:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  16 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000017',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Presidential Walnut Executive Office Desk',
+    'slug' => 'presidential-walnut-executive-desk',
+    'short_description' => 'Commanding 180cm executive work desk with integrated cable raceways and locking document drawers.',
+    'description' => 'Designed for leaders and distinguished professionals. Handcrafted with solid American walnut borders, fluted modesty panel, integrated wire-management grommets with flip-top brushed aluminum covers, and lockable soft-close filing drawers.
+
+• Dimensions: L: 180cm × W: 85cm × H: 76cm
+• Materials: American Walnut Veneer, Solid Hardwood Core, Anodized Aluminum Grommets
+• Features: 3 soft-close drawers with master key lock, concealed wire trough
+• Assembly: White-glove assembly included upon delivery',
+    'price_cents' => 9800000,
+    'compare_at_cents' => 11000000,
+    'sku' => 'OFF-DSK-005',
+    'stock' => 7,
+    'images' => 
+    [
+      0 => '/assets/img/products/presidential-walnut-executive-desk.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-02T02:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  17 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000018',
+    'category_id' => 'c2000000-0000-0000-0000-000000000003',
+    'name' => 'Urban Industrial Solid Wood Writing Study Table',
+    'slug' => 'urban-industrial-writing-study-table',
+    'short_description' => 'Streamlined modern study desk with solid pine timber top and matte black powder-coated steel frame.',
+    'description' => 'Sleek, sturdy, and purposeful for laptops, dual monitors, and creative work. Features a 4cm-thick solid pine slab with natural knots and grain character, supported by heavy-gauge box-section steel legs with adjustable levelling feet.
+
+• Dimensions: L: 130cm × W: 65cm × H: 75cm
+• Materials: Solid Reclaimed Pine Wood Slab, Heavy Gauge Square Steel Tubing
+• Weight Capacity: 120 kg distributed
+• Footing: Non-scratch adjustable leveling feet for uneven flooring',
+    'price_cents' => 3500000,
+    'compare_at_cents' => 4000000,
+    'sku' => 'OFF-DSK-006',
+    'stock' => 24,
+    'images' => 
+    [
+      0 => '/assets/img/products/urban-industrial-writing-study-table.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-02T03:00:00Z',
+    'category' => 
+    [
+      'name' => 'Dining & Office',
+      'slug' => 'dining-office',
+    ],
+  ],
+  18 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000019',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Grand 4-Door Solid Wood Wardrobe with Mirror',
+    'slug' => 'grand-4-door-solid-wood-wardrobe',
+    'short_description' => 'Spacious 4-door wardrobe featuring full-length beveled mirror, hanging rails, and 4 internal drawers.',
+    'description' => 'The complete storage masterwork for luxurious master suites. Features four solid doors—two inset with full-length beveled glass mirrors—two heavy-duty aluminum hanging rods, eight adjustable shelving compartments, and interior jewellery organizer trays.
+
+• Dimensions: W: 200cm × D: 60cm × H: 215cm
+• Materials: Solid Seasoned Mahogany & High-Density Moisture-Resistant Core, Beveled Float Glass
+• Interior Layout: 2 Long Coat Rails, 8 Storage Cubbies, 4 Solid Wood Drawers
+• Hardware: Soft-closing German concealed hinges and magnetic catches',
+    'price_cents' => 18500000,
+    'compare_at_cents' => 20000000,
+    'sku' => 'STR-WRD-001',
+    'stock' => 6,
+    'images' => 
+    [
+      0 => '/assets/img/products/grand-4-door-solid-wood-wardrobe.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-02T04:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+  19 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000020',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Heritage Sheesham Wooden Cupboard (Almirah]',
+    'slug' => 'heritage-sheesham-wooden-almirah',
+    'short_description' => 'Traditional handcrafted 2-door Pakistani Sheesham almirah with brass lattice work and secret compartment.',
+    'description' => 'A celebration of traditional subcontinental carpentry. Carved from seasoned Pakistani Sheesham rosewood with solid brass filigree handles, internal locker safe, tiered saree shelves, and a hidden bottom base compartment.
+
+• Dimensions: W: 110cm × D: 55cm × H: 190cm
+• Materials: 100% Solid Seasoned Sheesham Wood, Hand-Forged Brass Hardware
+• Security: Integrated dual cylinder brass lock with 2 ornate master keys
+• Craft: Hand-carved floral cornices and fluted door panels',
+    'price_cents' => 12800000,
+    'compare_at_cents' => NULL,
+    'sku' => 'STR-ALM-002',
+    'stock' => 10,
+    'images' => 
+    [
+      0 => '/assets/img/products/heritage-sheesham-wooden-almirah.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-02T05:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+  20 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000021',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Luxe Vanity Dressing Table with LED Smart Mirror',
+    'slug' => 'luxe-vanity-dressing-table-led-mirror',
+    'short_description' => 'Modern vanity desk with 3-tone touch-dimmable LED mirror, tempered glass top, and cushioned stool.',
+    'description' => 'Designed for morning rituals and beauty enthusiasts. Features a translucent fluted glass vanity countertop revealing velvet-lined cosmetic dividers, touch-sensor LED halo mirror with Warm, Natural, and Cool white light modes, and matching upholstered velvet stool.
+
+• Dimensions: Table: L: 100cm × W: 45cm × H: 78cm | Mirror: Dia 50cm | Stool: Dia 36cm × H: 45cm
+• Materials: Tempered Tinted Glass, Solid Beech Wood, High-Density Foam, Smart LED Electronics
+• Mirror Lighting: 3 Color Temperatures (3000K, 4500K, 6000K] with stepless touch dimming
+• Stool: Matching velvet upholstered round stool included',
+    'price_cents' => 7800000,
+    'compare_at_cents' => 8800000,
+    'sku' => 'STR-DRS-003',
+    'stock' => 16,
+    'images' => 
+    [
+      0 => '/assets/img/products/luxe-vanity-dressing-table-led-mirror.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => true,
+    'created_at' => '2026-11-02T06:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+  21 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000022',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Minimalist 6-Drawer Bedroom Chest of Drawers',
+    'slug' => 'minimalist-6-drawer-chest-of-drawers',
+    'short_description' => 'Wide horizontal double dresser with 6 smooth-glide drawers and recessed finger-pull channels.',
+    'description' => 'Clean Scandinavian lines meet abundant storage. Engineered with solid oak drawer fronts, dovetail corner joints, heavy-load ball-bearing runners, and an anti-tip safety bracket kit for total peace of mind.
+
+• Dimensions: W: 140cm × D: 45cm × H: 82cm
+• Materials: Solid White Oak & Oak Veneer, Dovetail Solid Pine Drawer Boxes
+• Capacity: 6 deep drawers with 25 kg load capacity each
+• Safety: Wall anchor anti-tip kit included',
+    'price_cents' => 5200000,
+    'compare_at_cents' => NULL,
+    'sku' => 'STR-CHS-004',
+    'stock' => 18,
+    'images' => 
+    [
+      0 => '/assets/img/products/minimalist-6-drawer-chest-of-drawers.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-02T07:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+  22 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000023',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Modular Fluted Glass Storage Cabinet & Sideboard',
+    'slug' => 'modular-fluted-glass-storage-cabinet',
+    'short_description' => 'Multipurpose dining and living room credenza with fluted moru glass doors and warm internal lighting.',
+    'description' => 'Elegant semi-transparent concealment. The fluted glass doors artfully blur dinnerware and prized bar collections while letting light dance across the surfaces. Features adjustable interior shelves and soft-close European hinges.
+
+• Dimensions: W: 150cm × D: 42cm × H: 85cm
+• Materials: Tempered Fluted Moru Glass, Solid Ash Wood Frame, Satin Brass Handles
+• Illumination: Built-in warm LED warm strip light with concealed cord routing
+• Shelving: 3-position height-adjustable internal wooden shelves',
+    'price_cents' => 6800000,
+    'compare_at_cents' => 7600000,
+    'sku' => 'STR-CAB-005',
+    'stock' => 14,
+    'images' => 
+    [
+      0 => '/assets/img/products/modular-fluted-glass-storage-cabinet.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-02T08:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+  23 => 
+  [
+    'id' => 'b1000000-0000-0000-0000-000000000024',
+    'category_id' => 'c2000000-0000-0000-0000-000000000004',
+    'name' => 'Scandinavian Shoe Cabinet & Entryway Organizer',
+    'slug' => 'scandinavian-shoe-cabinet-entryway-organizer',
+    'short_description' => 'Ultra-slim 3-tier tilt-out shoe storage cabinet holding up to 18 pairs with top key tray.',
+    'description' => 'Keep hallways and entry foyers effortlessly clutter-free. Its space-saving 24cm depth fits comfortably even in narrow entryways, featuring three double-layer drop-down compartments and a top catch-all tray for keys, sunglasses, and mail.
+
+• Dimensions: W: 80cm × D: 24cm × H: 125cm
+• Materials: High-Grade Moisture-Resistant E1 Engineered Wood, Solid Pine Legs
+• Shoe Capacity: Holds 15 to 18 pairs of shoes
+• Top Surface: Rimmed lip prevents keys, mail, and accessories from falling',
+    'price_cents' => 3200000,
+    'compare_at_cents' => 3600000,
+    'sku' => 'STR-SHU-006',
+    'stock' => 22,
+    'images' => 
+    [
+      0 => '/assets/img/products/scandinavian-shoe-cabinet-entryway-organizer.jpg',
+    ],
+    'is_active' => true,
+    'is_featured' => false,
+    'created_at' => '2026-11-02T09:00:00Z',
+    'category' => 
+    [
+      'name' => 'Storage & Dressing',
+      'slug' => 'storage-dressing',
+    ],
+  ],
+];
     }
 
     /**

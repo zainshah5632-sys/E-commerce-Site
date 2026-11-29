@@ -497,7 +497,7 @@
 }
 
 .product-card__pill-badge--brand {
-  background-color: #6366f1;
+  background-color: var(--brand-600);
   color: #ffffff;
 }
 
@@ -525,7 +525,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #6366f1;
+  color: var(--brand-600);
   margin-bottom: 0.25rem;
 }
 
@@ -554,7 +554,7 @@
 
 .product-card__heading a:hover,
 .product-card:hover .product-card__heading a {
-  color: #6366f1;
+  color: var(--brand-600);
 }
 
 .product-card__snippet {
@@ -659,7 +659,7 @@
 }
 
 .product-card__cart-btn:hover {
-  background-color: #6366f1; /* hover:bg-indigo-600 */
+  background-color: var(--brand-600);
 }
 
 .product-card__cart-btn:active {
@@ -674,11 +674,11 @@
 }
 
 [data-theme="dark"] .product-card__cart-btn {
-  background-color: #334155;
+  background-color: #2b2825;
 }
 
 [data-theme="dark"] .product-card__cart-btn:hover {
-  background-color: #6366f1;
+  background-color: var(--brand-500);
 }
 
 /* =====================================================================
