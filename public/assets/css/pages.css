@@ -3422,6 +3422,74 @@ html[data-font-scale="xl"] .shop-layout .product-grid {
   background: #1f1a14;
 }
 
+/* Fallback layer displayed if iframe fails or is blocked */
+.store-location-iframe-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+  background: radial-gradient(circle at 50% 30%, rgba(200, 160, 110, 0.12), transparent 70%), #f5f1eb;
+  z-index: 1;
+}
+
+[data-theme="dark"] .store-location-iframe-fallback {
+  background: radial-gradient(circle at 50% 30%, rgba(197, 155, 39, 0.1), transparent 70%), #1c1813;
+}
+
+.store-location-fallback-content {
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.store-location-fallback-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: rgba(139, 87, 42, 0.12);
+  color: var(--brand-700);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.25rem;
+}
+
+[data-theme="dark"] .store-location-fallback-icon {
+  background: rgba(197, 155, 39, 0.18);
+  color: var(--brand-300);
+}
+
+.store-location-fallback-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-1);
+  margin: 0;
+}
+
+.store-location-fallback-addr {
+  font-size: 0.88rem;
+  color: var(--text-2);
+  margin: 0;
+}
+
+.store-location-fallback-note {
+  font-size: 0.8rem;
+  color: var(--text-3);
+  margin: 0.25rem 0 0.5rem;
+}
+
+.store-location-fallback-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
 .store-location-iframe {
   position: absolute;
   inset: 0;
@@ -3429,6 +3497,7 @@ html[data-font-scale="xl"] .shop-layout .product-grid {
   height: 100%;
   border: 0;
   display: block;
+  z-index: 2;
 }
 
 .store-location-map-footer {
@@ -3448,6 +3517,17 @@ html[data-font-scale="xl"] .shop-layout .product-grid {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.store-location-map-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.store-location-map-footer-sep {
+  color: var(--text-3);
+  font-size: 0.7rem;
 }
 
 .store-location-map-quick-link {

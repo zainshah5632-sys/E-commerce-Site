@@ -55,11 +55,11 @@ set_exception_handler(static function (Throwable $e) use ($isLocal): void {
 
 // Send security headers (Architecture.md §10)
 if (!headers_sent()) {
-    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://*.supabase.co https://*.elfsight.com https://*.elfsightcdn.com https://static.elfsight.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://*.elfsightcdn.com; font-src 'self' https://fonts.gstatic.com https://*.elfsight.com https://*.elfsightcdn.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com; connect-src 'self' https://*.supabase.co https://*.elfsight.com https://*.elfsightcdn.com; frame-src 'self' https://*.elfsight.com https://*.elfsightcdn.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    header("Content-Security-Policy: default-src 'self'; img-src 'self' data: https://*.supabase.co https://*.elfsight.com https://*.elfsightcdn.com https://static.elfsight.com https://*.google.com https://*.googleapis.com https://*.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.elfsight.com https://*.elfsightcdn.com https://*.google.com; font-src 'self' https://fonts.gstatic.com https://*.elfsight.com https://*.elfsightcdn.com data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://elfsightcdn.com https://*.elfsight.com https://*.elfsightcdn.com https://maps.googleapis.com https://*.google.com https://*.gstatic.com; connect-src 'self' https://*.supabase.co https://*.elfsight.com https://*.elfsightcdn.com https://*.google.com https://*.googleapis.com; frame-src 'self' https://maps.google.com https://www.google.com https://*.google.com https://*.google.com.pk https://*.elfsight.com https://*.elfsightcdn.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
     header("X-Content-Type-Options: nosniff");
     header("Referrer-Policy: strict-origin-when-cross-origin");
     header("X-Frame-Options: DENY");
-    header("Permissions-Policy: camera=(), microphone=(), geolocation=()");
+    header("Permissions-Policy: camera=(), microphone=(), geolocation=(self \"https://maps.google.com\" \"https://www.google.com\")");
 
     $appUrl = Env::get('APP_URL', '');
     if (str_starts_with($appUrl, 'https://')) {

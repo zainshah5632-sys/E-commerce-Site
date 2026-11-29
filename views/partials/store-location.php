@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-$storeLocation = (string)settings('store_location', 'Bhalwal, District Sargodha, Punjab, Pakistan');
+$storeLocation = (string)settings('store_location', 'Bhalwal, Sargodha, Pakistan');
 $storeAddress  = (string)settings('store_address', 'Bhalwal, District Sargodha, Punjab, Pakistan');
 $storePhone    = (string)settings('store_phone', '0312-0246309');
 $storeHours    = (string)settings('store_hours', 'Monday – Saturday: 10:00 AM – 8:00 PM PKT');
 $storeMapZoom  = (int)settings('store_map_zoom', 14);
 
-$encodedLocation = urlencode($storeLocation);
-$mapEmbedSrc     = "https://maps.google.com/maps?q={$encodedLocation}&amp;t=&amp;z={$storeMapZoom}&amp;ie=UTF8&amp;iwloc=&amp;output=embed";
-$directionsUrl   = "https://www.google.com/maps/dir/?api=1&amp;destination={$encodedLocation}";
-$viewMapUrl      = "https://www.google.com/maps/search/?api=1&amp;query={$encodedLocation}";
+$encodedLocation = rawurlencode($storeLocation);
+$mapEmbedSrc     = "https://maps.google.com/maps?q={$encodedLocation}&z={$storeMapZoom}&output=embed";
+$directionsUrl   = "https://www.google.com/maps/dir/?api=1&destination={$encodedLocation}";
+$viewMapUrl      = "https://www.google.com/maps/search/?api=1&query={$encodedLocation}";
 ?>
 
 <!-- Our Location Section: Interactive Google Maps with Walnut/Beige Aesthetics -->
@@ -128,10 +128,42 @@ $viewMapUrl      = "https://www.google.com/maps/search/?api=1&amp;query={$encode
         </div>
 
         <div class="store-location-iframe-shell">
+          <!-- Fallback layer displayed if iframe fails to load or is blocked by client adblockers -->
+          <div class="store-location-iframe-fallback" aria-hidden="true">
+            <div class="store-location-fallback-content">
+              <div class="store-location-fallback-icon">
+                <?= icon('map-pin', 36) ?>
+              </div>
+              <h4 class="store-location-fallback-title">GlassCart Experience Store &amp; Hub</h4>
+              <p class="store-location-fallback-addr"><?= e($storeAddress) ?></p>
+              <p class="store-location-fallback-note">Interactive map not displaying? Open directly in Google Maps for live GPS routing:</p>
+              <div class="store-location-fallback-actions">
+                <a
+                  href="<?= $directionsUrl ?>"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--primary btn--sm"
+                >
+                  <?= icon('navigation', 14) ?>
+                  <span>Get Directions</span>
+                </a>
+                <a
+                  href="<?= $viewMapUrl ?>"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn btn--secondary btn--sm"
+                >
+                  <?= icon('external-link', 14) ?>
+                  <span>Open in Google Maps</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
           <iframe
             class="store-location-iframe"
             title="Interactive Google Map showing GlassCart store in Bhalwal, District Sargodha, Punjab, Pakistan"
-            src="<?= $mapEmbedSrc ?>"
+            src="<?= ea($mapEmbedSrc) ?>"
             width="100%"
             height="100%"
             style="border:0;"
@@ -146,15 +178,29 @@ $viewMapUrl      = "https://www.google.com/maps/search/?api=1&amp;query={$encode
             <?= icon('globe', 14) ?>
             <span>Direct Google Maps Navigation • Pinch/Scroll to Zoom</span>
           </span>
-          <a
-            href="<?= $directionsUrl ?>"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="store-location-map-quick-link"
-          >
-            <span>Start Route</span>
-            <?= icon('arrow-right', 12) ?>
-          </a>
+          <div class="store-location-map-footer-links">
+            <a
+              href="<?= $viewMapUrl ?>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="store-location-map-quick-link"
+              title="Open location on Google Maps in a new tab"
+            >
+              <span>View Map</span>
+              <?= icon('external-link', 12) ?>
+            </a>
+            <span class="store-location-map-footer-sep" aria-hidden="true">•</span>
+            <a
+              href="<?= $directionsUrl ?>"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="store-location-map-quick-link"
+              title="Get driving directions to GlassCart in Bhalwal"
+            >
+              <span>Get Directions</span>
+              <?= icon('arrow-right', 12) ?>
+            </a>
+          </div>
         </div>
       </div>
 

@@ -222,5 +222,10 @@ insert into public.site_settings (key, value) values
   ('free_shipping_threshold_cents', '7500'),
   ('contact_email',                 '"hello@example.com"'),
   ('announcement',                  '"Free shipping on orders over $75"'),
+  ('store_location',                '"Bhalwal, Sargodha, Pakistan"'),
+  ('store_address',                 '"Bhalwal, District Sargodha, Punjab, Pakistan"'),
+  ('store_phone',                   '"0312-0246309"'),
+  ('store_hours',                   '"Monday – Saturday: 10:00 AM – 8:00 PM PKT"'),
+  ('store_map_zoom',                '14'),
   ('bank_instructions',             '"Transfer the total to: Example Bank, Account 0000 0000. Use your order number as the reference."')
 on conflict (key) do nothing;

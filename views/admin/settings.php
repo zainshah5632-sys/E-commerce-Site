@@ -367,8 +367,8 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
                     name="store_location"
                     class="settings-form-input"
                     required
-                    placeholder="Bhalwal, District Sargodha, Punjab, Pakistan"
-                    value="<?= ea($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>"
+                    placeholder="Bhalwal, Sargodha, Pakistan"
+                    value="<?= ea($settings['store_location'] ?? 'Bhalwal, Sargodha, Pakistan') ?>"
                     autocomplete="off"
                   >
                   <p class="settings-form-helper">The location marker pinned on the embedded Google Maps iframe and used for GPS directions.</p>
@@ -441,7 +441,8 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
                 </div>
 
                 <a
-                  href="https://maps.google.com/?q=<?= urlencode($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>"
+                  id="admin-map-test-link"
+                  href="https://www.google.com/maps/search/?api=1&amp;query=<?= rawurlencode($settings['store_location'] ?? 'Bhalwal, Sargodha, Pakistan') ?>"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="btn btn--ghost btn--sm"
@@ -462,11 +463,12 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
                   <iframe
                     id="admin-map-preview-iframe"
                     title="Store Location Map Preview"
-                    src="https://maps.google.com/maps?q=<?= urlencode($settings['store_location'] ?? 'Bhalwal, District Sargodha, Punjab, Pakistan') ?>&amp;t=&amp;z=<?= (int)($settings['store_map_zoom'] ?? 14) ?>&amp;ie=UTF8&amp;iwloc=&amp;output=embed"
+                    src="https://maps.google.com/maps?q=<?= rawurlencode($settings['store_location'] ?? 'Bhalwal, Sargodha, Pakistan') ?>&amp;z=<?= (int)($settings['store_map_zoom'] ?? 14) ?>&amp;output=embed"
                     width="100%"
                     height="100%"
                     style="border:0; display:block; min-height: 220px;"
                     loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
                   ></iframe>
                 </div>
               </div>
@@ -1532,6 +1534,37 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
         }
       });
     });
+
+    // Live update for Google Maps embed preview
+    const locInput = document.getElementById('set-store-location');
+    const zoomSelect = document.getElementById('set-store-map-zoom');
+    const previewIframe = document.getElementById('admin-map-preview-iframe');
+    const testLink = document.getElementById('admin-map-test-link');
+
+    function updateMapPreview() {
+      if (!previewIframe || !locInput) return;
+      const loc = (locInput.value || 'Bhalwal, Sargodha, Pakistan').trim();
+      const zoom = zoomSelect ? (zoomSelect.value || '14') : '14';
+      const enc = encodeURIComponent(loc);
+      const newSrc = 'https://maps.google.com/maps?q=' + enc + '&z=' + zoom + '&output=embed';
+      if (previewIframe.src !== newSrc) {
+        previewIframe.src = newSrc;
+      }
+      if (testLink) {
+        testLink.href = 'https://www.google.com/maps/search/?api=1&query=' + enc;
+      }
+    }
+
+    if (locInput) {
+      let debounceTimer = null;
+      locInput.addEventListener('input', function() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(updateMapPreview, 600);
+      });
+    }
+    if (zoomSelect) {
+      zoomSelect.addEventListener('change', updateMapPreview);
+    }
   }
 
   if (document.readyState === 'loading') {
