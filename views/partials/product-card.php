@@ -81,8 +81,8 @@ if ($compareCents && $compareCents > $priceCents) {
           aria-label="<?= $isOutOfStock ? 'Sold Out' : 'Add ' . ea($product['name']) . ' to Cart' ?>"
           title="<?= $isOutOfStock ? 'Sold Out' : 'Add to Cart' ?>"
         >
-          <?= icon('cart', 16) ?>
-          <span><?= $isOutOfStock ? 'Sold Out' : 'Add to Cart' ?></span>
+          <?= icon('cart', 15) ?>
+          <span class="product-card__btn-text"><?= $isOutOfStock ? 'Sold Out' : 'Add to Cart' ?></span>
         </button>
       </form>
     </div>

@@ -19,11 +19,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const openButtons = document.querySelectorAll('[data-action="open-cart"]');
   const closeButtons = document.querySelectorAll('[data-action="close-cart"]');
 
+  function updateBodyDrawerState() {
+    const hasAnyOpen = document.querySelector('.drawer.is-open') !== null;
+    if (hasAnyOpen) {
+      document.body.classList.add('has-drawer-open');
+    } else {
+      document.body.classList.remove('has-drawer-open');
+    }
+  }
+
   function openDrawer() {
     if (drawer && backdrop) {
       drawer.classList.add('is-open');
       backdrop.classList.add('is-open');
       document.body.style.overflow = 'hidden';
+      updateBodyDrawerState();
       const firstFocusable = drawer.querySelector('button, [href], input');
       if (firstFocusable) firstFocusable.focus();
     }
@@ -34,6 +44,7 @@ document.addEventListener('DOMContentLoaded', () => {
       drawer.classList.remove('is-open');
       backdrop.classList.remove('is-open');
       document.body.style.overflow = '';
+      updateBodyDrawerState();
     }
   }
 
@@ -68,6 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileNavDrawer.classList.add('is-open');
       mobileNavBackdrop.classList.add('is-open');
       document.body.style.overflow = 'hidden';
+      updateBodyDrawerState();
       openMobileNavButtons.forEach(btn => btn.setAttribute('aria-expanded', 'true'));
       const firstFocusable = mobileNavDrawer.querySelector('button, [href], input');
       if (firstFocusable) firstFocusable.focus();
@@ -79,6 +91,7 @@ document.addEventListener('DOMContentLoaded', () => {
       mobileNavDrawer.classList.remove('is-open');
       mobileNavBackdrop.classList.remove('is-open');
       document.body.style.overflow = '';
+      updateBodyDrawerState();
       openMobileNavButtons.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
     }
   }
@@ -109,6 +122,80 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape' && mobileNavDrawer && mobileNavDrawer.classList.contains('is-open')) {
       closeMobileNav();
     }
+  });
+
+  // Mobile Shop Filter Drawer
+  const shopFilterDrawer = document.getElementById('shop-filter-drawer');
+  const shopFilterBackdrop = document.getElementById('shop-filter-backdrop');
+  const openFilterButtons = document.querySelectorAll('[data-action="open-shop-filters"]');
+  const closeFilterButtons = document.querySelectorAll('[data-action="close-shop-filters"]');
+
+  function openShopFilters() {
+    if (shopFilterDrawer && shopFilterBackdrop) {
+      shopFilterDrawer.classList.add('is-open');
+      shopFilterBackdrop.classList.add('is-open');
+      shopFilterDrawer.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      updateBodyDrawerState();
+      openFilterButtons.forEach(btn => btn.setAttribute('aria-expanded', 'true'));
+      const firstFocusable = shopFilterDrawer.querySelector('button, [href], input, select');
+      if (firstFocusable) firstFocusable.focus();
+    }
+  }
+
+  function closeShopFilters() {
+    if (shopFilterDrawer && shopFilterBackdrop) {
+      shopFilterDrawer.classList.remove('is-open');
+      shopFilterBackdrop.classList.remove('is-open');
+      shopFilterDrawer.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      updateBodyDrawerState();
+      openFilterButtons.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
+    }
+  }
+
+  openFilterButtons.forEach(btn => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    openShopFilters();
+  }));
+
+  closeFilterButtons.forEach(btn => btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    closeShopFilters();
+  }));
+
+  if (shopFilterBackdrop) {
+    shopFilterBackdrop.addEventListener('click', closeShopFilters);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && shopFilterDrawer && shopFilterDrawer.classList.contains('is-open')) {
+      closeShopFilters();
+    }
+  });
+
+  // Quick Budget Filter Pills in Mobile Filter Drawer
+  document.querySelectorAll('.btn-budget-pill').forEach(pill => {
+    pill.addEventListener('click', (e) => {
+      e.preventDefault();
+      const minInput = document.getElementById('mobile-min-price');
+      const maxInput = document.getElementById('mobile-max-price');
+      const minVal = pill.getAttribute('data-min') || '';
+      const maxVal = pill.getAttribute('data-max') || '';
+
+      if (minInput && maxInput) {
+        if (minInput.value === minVal && maxInput.value === maxVal) {
+          minInput.value = '';
+          maxInput.value = '';
+          pill.classList.remove('is-active');
+        } else {
+          minInput.value = minVal;
+          maxInput.value = maxVal;
+          document.querySelectorAll('.btn-budget-pill').forEach(p => p.classList.remove('is-active'));
+          pill.classList.add('is-active');
+        }
+      }
+    });
   });
 
   // PDP Gallery Thumbnail Switcher
@@ -208,15 +295,28 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // Sidebar Category Filter Auto-submit
+  // Category Filter Radio Handling
   document.addEventListener('change', (e) => {
     if (e.target && e.target.classList.contains('category-nav__radio')) {
       const form = e.target.form;
       if (form) {
-        if (typeof form.requestSubmit === 'function') {
-          form.requestSubmit();
+        // In desktop sidebar, auto-submit on change for quick click-through
+        if (!form.closest('#shop-filter-drawer')) {
+          if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+          } else {
+            form.submit();
+          }
         } else {
-          form.submit();
+          // In mobile drawer, update visual active state; user taps "Apply Filters"
+          form.querySelectorAll('.category-nav__item').forEach(item => {
+            const radio = item.querySelector('.category-nav__radio');
+            if (radio && radio.checked) {
+              item.classList.add('is-active');
+            } else {
+              item.classList.remove('is-active');
+            }
+          });
         }
       }
     }
