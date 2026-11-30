@@ -21,6 +21,7 @@ function testGet(string $url, ?string $cookie = null): array {
     $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     curl_close($ch);
 
+    $raw = (string)($raw ?: '');
     $headerStr = substr($raw, 0, $headerSize);
     $body = substr($raw, $headerSize);
 
@@ -46,6 +47,7 @@ function testPost(string $url, array $data, ?string $cookie = null): array {
     $headerSize = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
     curl_close($ch);
 
+    $raw = (string)($raw ?: '');
     $headerStr = substr($raw, 0, $headerSize);
     $body = substr($raw, $headerSize);
 

@@ -432,8 +432,7 @@ final class AuthController
         // Anti-brute force delay
         usleep(300000);
 
-        $appUrl = rtrim(\App\Core\Env::get('APP_URL', 'http://localhost:8080'), '/');
-        $callbackUrl = "{$appUrl}/reset-password";
+        $callbackUrl = app_url('/reset-password');
 
         // Dispatch recovery through Supabase GoTrue Auth
         $this->auth->recoverPassword($email, $callbackUrl);
@@ -449,12 +448,31 @@ final class AuthController
 
     public function resetPasswordForm(Request $request): Response
     {
-        $token = $request->query('token', $request->query('access_token', ''));
+        $token = (string)$request->query('token', '');
+        $accessToken = (string)$request->query('access_token', '');
+        $tokenHash = (string)$request->query('token_hash', '');
+        $code = (string)$request->query('code', '');
+        $error = (string)$request->query('error', '');
+        $errorDescription = (string)$request->query('error_description', '');
+
+        $errors = Session::instance()->get('_errors', []);
+        if ($error !== '') {
+            $errors['reset'] = !empty($errorDescription)
+                ? $errorDescription
+                : 'The password recovery link is invalid or has expired. Please request a new one.';
+        }
+
+        $resolvedToken = $accessToken ?: ($tokenHash ?: $token);
+
         return Response::html(View::render('pages/reset-password', [
-            'title'   => 'Set New Password | GlassCart',
-            'token'   => $token,
-            'errors'  => Session::instance()->get('_errors', []),
-            'noindex' => true,
+            'title'             => 'Set New Password | GlassCart',
+            'token'             => $resolvedToken,
+            'access_token'      => $accessToken,
+            'token_hash'        => $tokenHash ?: $token,
+            'code'              => $code,
+            'errors'            => $errors,
+            'error_description' => $errorDescription,
+            'noindex'           => true,
         ]));
     }
 
@@ -462,26 +480,108 @@ final class AuthController
     {
         $password = (string)$request->input('password', '');
         $passwordConfirm = (string)$request->input('password_confirmation', '');
-        $token = (string)$request->input('token', '');
+        $token = trim((string)$request->input('token', ''));
+        $accessToken = trim((string)$request->input('access_token', ''));
+        $tokenHash = trim((string)$request->input('token_hash', ''));
+        $code = trim((string)$request->input('code', ''));
 
         $validator = Validator::make([
             'password'              => $password,
             'password_confirmation' => $passwordConfirm,
         ], [
-            'password' => 'required|min:6|max:100|confirmed',
+            'password' => 'required|min:8|max:100|confirmed',
         ]);
 
         if ($validator->fails()) {
             return Response::html(View::render('pages/reset-password', [
-                'title'   => 'Set New Password | GlassCart',
-                'token'   => $token,
-                'errors'  => $validator->errors(),
-                'noindex' => true,
+                'title'        => 'Set New Password | GlassCart',
+                'token'        => $token,
+                'access_token' => $accessToken,
+                'token_hash'   => $tokenHash,
+                'code'         => $code,
+                'errors'       => $validator->errors(),
+                'noindex'      => true,
             ]), 422);
         }
 
-        $session = Session::instance();
-        $session->flash('success', 'Your password has been securely reset. Please sign in with your new password.');
+        // Anti-brute force / throttle
+        usleep(250000);
+
+        // Resolve access token from available credentials
+        $finalAccessToken = $accessToken;
+
+        // 1. Authorization / PKCE code flow
+        if (empty($finalAccessToken) && !empty($code)) {
+            $exchangeRes = $this->auth->exchangeOAuthCode($code);
+            if ($exchangeRes['ok'] && !empty($exchangeRes['data']['access_token'])) {
+                $finalAccessToken = (string)$exchangeRes['data']['access_token'];
+            } else {
+                return Response::html(View::render('pages/reset-password', [
+                    'title'        => 'Set New Password | GlassCart',
+                    'token'        => '',
+                    'access_token' => '',
+                    'token_hash'   => '',
+                    'code'         => '',
+                    'errors'       => ['reset' => 'The recovery authorization code has expired or is invalid. Please request a new recovery link.'],
+                    'noindex'      => true,
+                ]), 400);
+            }
+        }
+
+        // 2. Token hash verification flow
+        if (empty($finalAccessToken) && (!empty($tokenHash) || !empty($token))) {
+            $verifyTarget = !empty($tokenHash) ? $tokenHash : $token;
+            if (str_starts_with($verifyTarget, 'eyJ') && substr_count($verifyTarget, '.') === 2) {
+                $finalAccessToken = $verifyTarget;
+            } else {
+                $verifyRes = $this->auth->verifyRecoveryToken($verifyTarget);
+                if ($verifyRes['ok'] && !empty($verifyRes['access_token'])) {
+                    $finalAccessToken = (string)$verifyRes['access_token'];
+                } else {
+                    return Response::html(View::render('pages/reset-password', [
+                        'title'        => 'Set New Password | GlassCart',
+                        'token'        => '',
+                        'access_token' => '',
+                        'token_hash'   => '',
+                        'code'         => '',
+                        'errors'       => ['reset' => $verifyRes['error'] ?? 'Your recovery link has expired or is invalid. Please request a new recovery link.'],
+                        'noindex'      => true,
+                    ]), 400);
+                }
+            }
+        }
+
+        // 3. Fallback: No credentials found
+        if (empty($finalAccessToken)) {
+            return Response::html(View::render('pages/reset-password', [
+                'title'        => 'Set New Password | GlassCart',
+                'token'        => '',
+                'access_token' => '',
+                'token_hash'   => '',
+                'code'         => '',
+                'errors'       => ['reset' => 'No active recovery session was found. The password reset link may have expired or was opened in another window. Please request a new recovery link.'],
+                'noindex'      => true,
+            ]), 400);
+        }
+
+        // 4. Genuine password update via Supabase Auth PUT /auth/v1/user
+        $updateRes = $this->auth->updateUserPasswordWithToken($finalAccessToken, $password);
+
+        if (!$updateRes['ok']) {
+            return Response::html(View::render('pages/reset-password', [
+                'title'        => 'Set New Password | GlassCart',
+                'token'        => $token,
+                'access_token' => $accessToken,
+                'token_hash'   => $tokenHash,
+                'code'         => $code,
+                'errors'       => ['reset' => $updateRes['error'] ?? 'Unable to update password. Please request a new recovery link.'],
+                'noindex'      => true,
+            ]), 400);
+        }
+
+        // Invalidate active session and confirm success
+        Session::instance()->clearAuth();
+        Session::instance()->flash('success', 'Your password has been reset successfully. Please sign in with your new password.');
         return Response::redirect('/login');
     }
 
@@ -493,8 +593,7 @@ final class AuthController
             return Response::redirect('/login');
         }
 
-        $appUrl = rtrim(\App\Core\Env::get('APP_URL', 'http://localhost:8080'), '/');
-        $callbackUrl = "{$appUrl}/auth/oauth/callback";
+        $callbackUrl = app_url('/auth/oauth/callback');
 
         // Preflight check against Supabase to handle unconfigured providers gracefully
         $status = $this->auth->checkOAuthProvider($provider, $callbackUrl);

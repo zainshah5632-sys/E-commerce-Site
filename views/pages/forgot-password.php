@@ -11,15 +11,18 @@ $success = $success ?? false;
         <?= icon('shield') ?>
       </div>
       <h1>Reset Password</h1>
-      <p>Enter your verified email address to receive password recovery instructions.</p>
+      <p>Enter your account email address to receive password recovery instructions.</p>
     </div>
 
     <?php if ($success): ?>
-      <div class="alert alert--success glass--strong" style="margin-bottom: var(--s-5);">
-        <span>If an account exists for that email, recovery instructions have been dispatched. Please check your inbox (and spam folder).</span>
+      <div class="alert alert--success glass--strong" style="margin-bottom: var(--s-5); display: flex; flex-direction: column; gap: 8px;">
+        <span style="font-weight: 600;">Recovery link dispatched!</span>
+        <span style="font-size: 0.92rem; line-height: 1.5;">If an account exists for that email, recovery instructions have been sent. Please check your inbox (and spam or junk folder).</span>
+        <span style="font-size: 0.85rem; color: var(--text-2); margin-top: 4px;">Click the button in your email to securely choose a new password. Recovery links expire in 1 hour.</span>
       </div>
-      <div style="text-align: center; margin-top: var(--s-4);">
-        <a href="<?= url('/login') ?>" class="btn btn--primary btn--block">Return to Sign In</a>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: var(--s-4);">
+        <a href="<?= url('/login') ?>" class="btn btn--primary btn--block btn--lg">Return to Sign In</a>
+        <a href="<?= url('/forgot-password') ?>" class="btn btn--ghost btn--block btn--sm" style="text-align: center; color: var(--text-3); text-decoration: none;">Try another email address</a>
       </div>
     <?php else: ?>
       <?php if (!empty($errors['email'])): ?>
@@ -64,4 +67,3 @@ $success = $success ?? false;
     <?php endif; ?>
   </div>
 </div>
-

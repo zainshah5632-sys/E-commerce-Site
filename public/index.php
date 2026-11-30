@@ -84,8 +84,8 @@ $router->get('/verify-email/confirm', [AuthController::class, 'confirmEmailLink'
 // Password Recovery routes
 $router->get('/forgot-password', [AuthController::class, 'forgotPasswordForm'], ['guest']);
 $router->post('/forgot-password', [AuthController::class, 'sendPasswordReset'], ['guest', 'csrf']);
-$router->get('/reset-password', [AuthController::class, 'resetPasswordForm'], ['guest']);
-$router->post('/reset-password', [AuthController::class, 'updatePassword'], ['guest', 'csrf']);
+$router->get('/reset-password', [AuthController::class, 'resetPasswordForm']);
+$router->post('/reset-password', [AuthController::class, 'updatePassword'], ['csrf']);
 
 // Social OAuth routes
 $router->get('/auth/oauth/callback', [AuthController::class, 'oauthCallback']);

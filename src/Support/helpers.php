@@ -31,6 +31,48 @@ if (!function_exists('url')) {
     }
 }
 
+if (!function_exists('app_url')) {
+    function app_url(string $path = '', array $query = []): string
+    {
+        $base = rtrim(Env::get('APP_URL', '') ?: '', '/');
+
+        // Check if running on Render platform
+        $renderExternalUrl = rtrim((string)(Env::get('RENDER_EXTERNAL_URL', '') ?: (isset($_SERVER['RENDER_EXTERNAL_URL']) ? (string)$_SERVER['RENDER_EXTERNAL_URL'] : '')), '/');
+        if ($renderExternalUrl !== '') {
+            $base = $renderExternalUrl;
+        }
+
+        // Auto-detect production host or scheme if available
+        if (empty($base) || str_contains($base, 'localhost') || str_contains($base, '127.0.0.1')) {
+            $host = $_SERVER['HTTP_HOST'] ?? '';
+            if ($host !== '' && !str_contains($host, 'localhost') && !str_contains($host, '127.0.0.1')) {
+                $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+                    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
+                $scheme = $isHttps ? 'https' : 'http';
+                $base = "{$scheme}://{$host}";
+            } elseif (Env::get('APP_ENV') === 'production' || isset($_SERVER['RENDER'])) {
+                $base = 'https://glass-cart.onrender.com';
+            }
+        }
+
+        if (empty($base)) {
+            $base = 'https://glass-cart.onrender.com';
+        }
+
+        $path = '/' . ltrim($path, '/');
+        if ($path === '/') {
+            $path = '';
+        }
+
+        if (!empty($query)) {
+            $queryString = http_build_query($query);
+            return $base . $path . (str_contains($path, '?') ? '&' : '?') . $queryString;
+        }
+
+        return $base . $path;
+    }
+}
+
 if (!function_exists('asset')) {
     function asset(string $path): string
     {

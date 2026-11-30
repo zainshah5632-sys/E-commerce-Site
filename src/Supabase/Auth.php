@@ -347,6 +347,107 @@ final class Auth
     }
 
     /**
+     * Updates the password of the user identified by the given access token (e.g. from recovery flow).
+     *
+     * @param string $accessToken Bearer JWT from recovery session
+     * @param string $newPassword New plain-text password
+     * @return array{ok: bool, user?: array, error?: string}
+     */
+    public function updateUserPasswordWithToken(string $accessToken, string $newPassword): array
+    {
+        $url = "{$this->baseUrl}/auth/v1/user";
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Authorization: Bearer ' . trim($accessToken),
+            'Content-Type: application/json',
+        ];
+
+        $body = json_encode([
+            'password' => $newPassword,
+        ]);
+
+        $res = $this->client->execute('PUT', $url, $headers, $body !== false ? $body : '{}');
+
+        if ($res->ok && is_array($res->data) && !empty($res->data['id'])) {
+            return ['ok' => true, 'user' => $res->data];
+        }
+
+        $rawError = strtolower($res->error ?? '');
+        $data = is_array($res->data) ? $res->data : [];
+        $msg = (string)($data['msg'] ?? ($data['message'] ?? ($data['error_description'] ?? '')));
+
+        if (str_contains(strtolower($msg), 'expired') || str_contains($rawError, 'expired')) {
+            return ['ok' => false, 'error' => 'Your password reset session or link has expired. Please request a new recovery link.'];
+        }
+
+        if (str_contains(strtolower($msg), 'same_password') || str_contains($rawError, 'same_password') || str_contains(strtolower($msg), 'should be different')) {
+            return ['ok' => false, 'error' => 'New password should be different from your old password.'];
+        }
+
+        if (str_contains(strtolower($msg), 'invalid') || str_contains(strtolower($msg), 'malformed') || str_contains(strtolower($msg), 'jwt') || $res->status === 401 || $res->status === 403) {
+            return ['ok' => false, 'error' => 'The recovery link is invalid or has already been used. Please request a new recovery link.'];
+        }
+
+        return ['ok' => false, 'error' => !empty($msg) ? $msg : 'Unable to update password. Please try again or request a new recovery link.'];
+    }
+
+    /**
+     * Verifies a recovery token hash against Supabase Auth (GoTrue).
+     *
+     * @param string $tokenHash Token hash from recovery link
+     * @return array{ok: bool, data?: array, access_token?: string, user?: array, error?: string}
+     */
+    public function verifyRecoveryToken(string $tokenHash): array
+    {
+        $cleanHash = trim($tokenHash);
+        $url = "{$this->baseUrl}/auth/v1/verify";
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+
+        $body = json_encode([
+            'type'       => 'recovery',
+            'token_hash' => $cleanHash,
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+
+        if ($res->ok && is_array($res->data) && !empty($res->data['access_token'])) {
+            return [
+                'ok'           => true,
+                'data'         => $res->data,
+                'access_token' => (string)$res->data['access_token'],
+                'user'         => $res->data['user'] ?? null,
+            ];
+        }
+
+        // Fallback with 'token' field for different GoTrue versions
+        $body2 = json_encode([
+            'type'  => 'recovery',
+            'token' => $cleanHash,
+        ]);
+        $res2 = $this->client->execute('POST', $url, $headers, $body2 !== false ? $body2 : '{}');
+        if ($res2->ok && is_array($res2->data) && !empty($res2->data['access_token'])) {
+            return [
+                'ok'           => true,
+                'data'         => $res2->data,
+                'access_token' => (string)$res2->data['access_token'],
+                'user'         => $res2->data['user'] ?? null,
+            ];
+        }
+
+        $data = is_array($res->data) ? $res->data : [];
+        $msg = (string)($data['msg'] ?? ($data['message'] ?? ($data['error_description'] ?? '')));
+
+        if (str_contains(strtolower($msg), 'expired')) {
+            return ['ok' => false, 'error' => 'This recovery link has expired. Please request a new password reset email.'];
+        }
+
+        return ['ok' => false, 'error' => !empty($msg) ? $msg : 'This recovery link is invalid or has already been used. Please request a new password reset email.'];
+    }
+
+    /**
      * Constructs the official OAuth authorization redirect URL.
      */
     public function getOAuthUrl(string $provider, string $redirectTo): string
