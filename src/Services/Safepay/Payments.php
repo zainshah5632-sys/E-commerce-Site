@@ -1,0 +1,156 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services\Safepay;
+
+use App\Core\Logger;
+
+final class Payments
+{
+    private array $config;
+
+    public function __construct(array $config)
+    {
+        $this->config = $config;
+    }
+
+    public function getBaseUrl(): string
+    {
+        $env = strtolower(trim((string)($this->config['environment'] ?? 'sandbox')));
+        return ($env === 'live' || $env === 'production')
+            ? 'https://api.getsafepay.com'
+            : 'https://sandbox.api.getsafepay.com';
+    }
+
+    /**
+     * Initializes a payment session and returns a tracker token.
+     * Calls POST /order/v1/init per the official Safepay API reference.
+     *
+     * @param array{amount: float|int, currency?: string} $params
+     * @return array{ok: bool, token?: string, data?: array, error?: string}
+     */
+    public function getToken(array $params): array
+    {
+        $url = $this->getBaseUrl() . '/order/v1/init';
+        $apiKey = (string)($this->config['apiKey'] ?? '');
+        $amount = (float)($params['amount'] ?? 0);
+        $currency = strtoupper((string)($params['currency'] ?? 'PKR'));
+        $env = strtolower(trim((string)($this->config['environment'] ?? 'sandbox')));
+
+        $payload = json_encode([
+            'client'      => $apiKey,
+            'amount'      => $amount,
+            'currency'    => $currency,
+            'environment' => ($env === 'live' || $env === 'production') ? 'production' : 'sandbox',
+        ], JSON_UNESCAPED_SLASHES);
+
+        $headers = [
+            'Content-Type: application/json',
+            'Accept: application/json',
+        ];
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $payload,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_TIMEOUT        => 20,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+
+        $raw = (string)curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if ($curlErr !== '' && empty($raw)) {
+            Logger::error('Safepay getToken cURL error', ['error' => $curlErr, 'url' => $url]);
+            return [
+                'ok'    => false,
+                'error' => "Network error connecting to Safepay Gateway: {$curlErr}",
+            ];
+        }
+
+        $res = json_decode($raw, true);
+        if (!is_array($res)) {
+            Logger::error('Safepay getToken invalid JSON response', ['body' => substr($raw, 0, 500)]);
+            return [
+                'ok'    => false,
+                'error' => 'Invalid response received from Safepay Gateway.',
+            ];
+        }
+
+        // Token is inside data.token (e.g. track_...)
+        $token = $res['data']['token'] ?? null;
+        if ($httpCode >= 200 && $httpCode < 300 && !empty($token)) {
+            return [
+                'ok'    => true,
+                'token' => (string)$token,
+                'data'  => $res['data'] ?? [],
+            ];
+        }
+
+        $errorMsg = $res['status']['message'] ?? ($res['message'] ?? 'Could not initialize Safepay payment session.');
+        if (!empty($res['status']['errors']) && is_array($res['status']['errors'])) {
+            $errorMsg .= ': ' . implode(', ', $res['status']['errors']);
+        }
+
+        Logger::warning('Safepay getToken rejected', ['http_code' => $httpCode, 'response' => $res]);
+        return [
+            'ok'    => false,
+            'error' => $errorMsg,
+        ];
+    }
+
+    /**
+     * Queries payment/tracker details from Safepay server-side.
+     *
+     * @param string $tracker
+     * @return array{ok: bool, state?: string, data?: array, error?: string}
+     */
+    public function getPayment(string $tracker): array
+    {
+        $cleanTracker = trim($tracker);
+        if ($cleanTracker === '') {
+            return ['ok' => false, 'error' => 'Tracker token is empty.'];
+        }
+
+        $url = $this->getBaseUrl() . '/order/v1/' . urlencode($cleanTracker);
+        $headers = [
+            'Accept: application/json',
+            'X-SFPY-MERCHANT-SECRET: ' . ($this->config['v1Secret'] ?? ''),
+        ];
+        if (!empty($this->config['apiKey'])) {
+            $headers[] = 'X-SFPY-API-KEY: ' . $this->config['apiKey'];
+        }
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => $headers,
+            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+
+        $raw = (string)curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        $res = json_decode($raw, true);
+        if ($httpCode >= 200 && $httpCode < 300 && is_array($res) && !empty($res['data'])) {
+            $data = $res['data'];
+            $state = (string)($data['state'] ?? '');
+            return [
+                'ok'    => true,
+                'state' => $state,
+                'data'  => $data,
+            ];
+        }
+
+        return [
+            'ok'    => false,
+            'error' => 'Could not verify tracker state from Safepay API.',
+        ];
+    }
+}

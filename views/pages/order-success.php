@@ -11,7 +11,7 @@ $methodLabel = match($method) {
     'easypaisa'     => 'Easypaisa Mobile Wallet',
     'jazzcash'      => 'JazzCash Mobile Account',
     'bank_transfer' => 'Direct Bank Transfer / IBAN',
-    'card'          => 'Visa / Mastercard (Credit & Debit)',
+    'card'          => 'Visa / Mastercard (Safepay Sandbox - Test Mode)',
     default         => 'Cash on Delivery (COD)',
 };
 
@@ -69,7 +69,26 @@ $statusBadge = match($paymentStatus) {
     <?php endif; ?>
 
     <!-- Method Specific Real-Time Reassurance -->
-    <?php if (in_array($method, ['easypaisa', 'jazzcash', 'bank_transfer', 'card'], true)): ?>
+    <?php if ($method === 'card'): ?>
+      <?php if ($paymentStatus === 'paid'): ?>
+        <div class="alert alert--success glass--strong" style="text-align: left; margin-bottom: var(--s-5);">
+          <div style="font-size: 0.88rem; line-height: 1.5;">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">Test Mode</span>
+              <strong>Safepay Sandbox Payment Confirmed:</strong>
+            </div>
+            Your debit/credit card payment has been verified server-side via the Safepay Gateway in PKR. Your order is now confirmed and recorded in Supabase!
+          </div>
+        </div>
+      <?php else: ?>
+        <div class="alert alert--info glass--strong" style="text-align: left; margin-bottom: var(--s-5);">
+          <div style="font-size: 0.88rem; line-height: 1.5;">
+            <strong>Safepay Checkout Pending:</strong><br>
+            Your payment session has been initialized. If you were redirected back, confirmation is currently processing.
+          </div>
+        </div>
+      <?php endif; ?>
+    <?php elseif (in_array($method, ['easypaisa', 'jazzcash', 'bank_transfer'], true)): ?>
       <?php if ($paymentStatus === 'paid'): ?>
         <div class="alert alert--success glass--strong" style="text-align: left; margin-bottom: var(--s-5);">
           <div style="font-size: 0.88rem; line-height: 1.5;">

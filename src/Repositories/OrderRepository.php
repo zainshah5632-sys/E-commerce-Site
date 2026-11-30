@@ -123,18 +123,9 @@ final class OrderRepository
         $client = new Client();
         $res = $client->get('orders', [
             'order_number' => 'eq.' . $orderNumber,
-            'select'       => 'id,order_number,user_id,email,customer_name,phone,shipping_address,payment_method,payment_status,status,subtotal_cents,shipping_cents,total_cents,notes,transaction_id,payment_receipt_url,payment_details,created_at,updated_at',
+            'select'       => 'id,order_number,user_id,email,customer_name,phone,shipping_address,payment_method,payment_status,status,subtotal_cents,shipping_cents,total_cents,notes,created_at,updated_at',
             'limit'        => '1',
         ], ['single' => true]);
-
-        // Graceful fallback if transaction_id columns are not yet migrated in Supabase
-        if (!$res->ok && str_contains(strtolower($res->error ?? ''), 'does not exist')) {
-            $res = $client->get('orders', [
-                'order_number' => 'eq.' . $orderNumber,
-                'select'       => 'id,order_number,user_id,email,customer_name,phone,shipping_address,payment_method,payment_status,status,subtotal_cents,shipping_cents,total_cents,notes,created_at,updated_at',
-                'limit'        => '1',
-            ], ['single' => true]);
-        }
 
         if (!$res->ok || !is_array($res->data)) {
             return null;
@@ -242,6 +233,14 @@ final class OrderRepository
         $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], [
             'status' => $newStatus,
         ]);
+
+        $local = Cache::remember('local_order_' . $orderNumber, 3600, static fn() => null);
+        if (is_array($local)) {
+            $local['status'] = $newStatus;
+            $local['updated_at'] = date('c');
+            Cache::set('local_order_' . $orderNumber, $local, 3600);
+        }
+
         return $res->ok;
     }
 
@@ -260,19 +259,21 @@ final class OrderRepository
 
         if ($adminNotes !== null && $adminNotes !== '') {
             $existing = self::findByNumber($orderNumber);
-            $details = is_array($existing['payment_details'] ?? null) ? $existing['payment_details'] : [];
-            $details['audit_trail'][] = [
-                'status'    => $newPaymentStatus,
-                'notes'     => $adminNotes,
-                'timestamp' => date('c'),
-            ];
-            $payload['payment_details'] = json_encode($details, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $existingNotes = trim((string)($existing['notes'] ?? ''));
+            $noteLine = '[' . date('Y-m-d H:i:s') . '] ' . ucfirst($newPaymentStatus) . ': ' . $adminNotes;
+            $payload['notes'] = ($existingNotes !== '') ? ($existingNotes . "\n" . $noteLine) : $noteLine;
         }
 
         $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], $payload);
-        if (!$res->ok && isset($payload['payment_details'])) {
-            unset($payload['payment_details']);
-            $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], $payload);
+
+        $local = Cache::remember('local_order_' . $orderNumber, 3600, static fn() => null);
+        if (is_array($local)) {
+            $local['payment_status'] = $newPaymentStatus;
+            $local['updated_at'] = date('c');
+            if (!empty($payload['notes'])) {
+                $local['notes'] = $payload['notes'];
+            }
+            Cache::set('local_order_' . $orderNumber, $local, 3600);
         }
 
         return $res->ok;

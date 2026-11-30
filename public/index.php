@@ -59,6 +59,7 @@ $router->post('/webhook/stripe', [WebhookController::class, 'stripe']);
 $router->post('/webhook/jazzcash', [WebhookController::class, 'jazzcash']);
 $router->post('/webhook/easypaisa', [WebhookController::class, 'easypaisa']);
 $router->post('/webhook/payfast', [WebhookController::class, 'payfast']);
+$router->post('/webhook/safepay', [WebhookController::class, 'safepayWebhook']);
 
 // Payment Gateway Return Callbacks
 $router->get('/payment/callback/jazzcash', [WebhookController::class, 'jazzcashCallback']);
@@ -67,6 +68,10 @@ $router->get('/payment/callback/easypaisa', [WebhookController::class, 'easypais
 $router->post('/payment/callback/easypaisa', [WebhookController::class, 'easypaisaCallback']);
 $router->get('/payment/callback/payfast', [WebhookController::class, 'payfastCallback']);
 $router->post('/payment/callback/payfast', [WebhookController::class, 'payfastCallback']);
+$router->get('/payment/callback/safepay', [WebhookController::class, 'safepayCallback']);
+$router->post('/payment/callback/safepay', [WebhookController::class, 'safepayCallback']);
+$router->get('/payment/cancel/safepay', [WebhookController::class, 'safepayCancel']);
+$router->post('/payment/cancel/safepay', [WebhookController::class, 'safepayCancel']);
 
 // Auth routes
 $router->get('/login', [AuthController::class, 'loginForm'], ['guest']);

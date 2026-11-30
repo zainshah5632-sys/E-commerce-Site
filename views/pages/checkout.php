@@ -336,19 +336,25 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 </label>
               <?php endif; ?>
 
-              <!-- 5. Visa and Mastercard (Debit/Credit Cards) -->
+              <!-- 5. Visa and Mastercard (Debit/Credit Cards via Safepay Sandbox) -->
               <?php if (in_array('card', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
                   <input type="radio" name="payment_method" value="card" <?= $selectedPayment === 'card' ? 'checked' : '' ?> class="payment-rail-radio">
                   <div class="payment-rail-content flex-1 min-w-0">
                     <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
-                      <strong class="payment-rail-title text-sm font-bold text-slate-900">Cards (Visa / Mastercard)</strong>
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <strong class="payment-rail-title text-sm font-bold text-slate-900">Cards (Visa / Mastercard)</strong>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
+                          <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#d97706;"></span>
+                          Test Mode
+                        </span>
+                      </div>
                       <div class="payment-card-logos" aria-label="Visa and Mastercard accepted">
                         <svg class="payment-card-logo" width="28" height="18" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#1A1F71"/><path d="M12.5 14.5L14.8 5.5H16.9L14.6 14.5H12.5ZM21.3 5.7C20.9 5.5 20.2 5.3 19.3 5.3C17.2 5.3 15.7 6.4 15.7 7.9C15.7 9.1 16.8 9.7 17.6 10.1C18.4 10.5 18.7 10.8 18.7 11.2C18.7 11.8 18 12.2 17.1 12.2C16.1 12.2 15.5 12 14.7 11.6L14.4 11.5L14.1 13.5C14.7 13.8 15.8 14.1 16.9 14.1C19.2 14.1 20.7 13 20.7 11.3C20.7 9.8 19.6 9.3 18.6 8.8C18 8.5 17.6 8.3 17.6 7.9C17.6 7.5 18 7.1 18.8 7.1C19.6 7.1 20.2 7.3 20.7 7.5L20.9 7.6L21.3 5.7ZM25.4 5.5H23.7C23.1 5.5 22.7 5.7 22.4 6.3L19.3 14.5H21.5L22 13.1H24.6L24.9 14.5H26.9L25.4 5.5ZM22.5 11.5L23.6 8.2L24.2 11.5H22.5ZM11.9 5.5L9.8 11.7L9.5 10.4C9.1 9.1 7.9 7.7 6.6 7L8.5 14.5H10.7L14.1 5.5H11.9Z" fill="white"/><path d="M7.7 5.5H4.5L4.5 5.7C7 6.3 9.1 8 9.5 10.4L8.8 6.3C8.6 5.7 8.2 5.5 7.7 5.5Z" fill="#F7B600"/></svg>
                         <svg class="payment-card-logo" width="28" height="18" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#0A0A0A"/><circle cx="12" cy="10" r="6" fill="#EB001B"/><circle cx="20" cy="10" r="6" fill="#F79E1B" fill-opacity="0.9"/></svg>
                       </div>
                     </div>
-                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Official encrypted payment gateway. Zero card numbers stored.</p>
+                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Official Safepay Sandbox hosted card checkout in PKR. Zero card numbers stored.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -507,18 +513,32 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               </div>
             </div>
 
-            <!-- Panel: Visa & Mastercard (Official 3D Secure Hosted Checkout) -->
+            <!-- Panel: Visa & Mastercard (Official Safepay Sandbox Hosted Checkout) -->
             <div id="pane-card" class="payment-detail-pane <?= $selectedPayment === 'card' ? 'is-active' : '' ?>">
+              <!-- Test Mode Active Banner -->
+              <div class="rounded-xl bg-amber-50 border border-amber-200/90 p-4 text-xs text-amber-950 mb-4 shadow-sm">
+                <div class="flex items-center gap-2 font-bold text-amber-900 mb-1.5">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-extrabold uppercase text-[10px] tracking-wider border border-amber-300">
+                    <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#b45309;"></span>
+                    Test Mode Active
+                  </span>
+                  <span>Safepay Sandbox Payment Gateway</span>
+                </div>
+                <p class="text-amber-800 leading-relaxed">
+                  Real bank cards will <strong>not</strong> be charged. You will be redirected to the official Safepay Sandbox hosted checkout to simulate debit/credit card payments in PKR with 3D Secure verification.
+                </p>
+              </div>
+
               <div class="payment-info-box">
                 <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">Visa &amp; Mastercard (Debit &amp; Credit)</span>
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">Hosted Card Checkout (PKR)</span>
                   <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
                     <?= icon('shield', 12) ?>
-                    <span>PCI-DSS Level 1</span>
+                    <span>Safepay Verified</span>
                   </span>
                 </div>
                 <p class="text-xs text-slate-600 leading-relaxed mb-3">
-                  Fast and secure online card checkout. You will be redirected to the official encrypted checkout gateway to authenticate with your bank's 3D Secure SMS OTP.
+                  Fast and secure hosted card checkout. Upon clicking place order, you will be redirected to the official Safepay hosted checkout page to complete payment in Pakistani Rupees (PKR).
                 </p>
                 <div class="payment-data-row">
                   <span class="text-slate-600">Payable Amount:</span>
@@ -532,7 +552,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                   <span>Bank-Grade Card Security:</span>
                 </div>
                 <p class="text-slate-600 mt-1 leading-relaxed">
-                  GlassCart never collects or stores card numbers, expiration dates, PINs, or CVV security codes. Transactions are processed over end-to-end 256-bit encrypted channels directly with your card issuer.
+                  GlassCart never collects or stores card numbers, expiration dates, PINs, or CVV security codes. Transactions are processed over end-to-end 256-bit encrypted channels directly on Safepay's PCI-DSS compliant infrastructure.
                 </p>
               </div>
             </div>
@@ -594,7 +614,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               'easypaisa': 'Pay via Easypaisa (' + totalStr + ')',
               'jazzcash': 'Pay via JazzCash (' + totalStr + ')',
               'bank_transfer': 'Pay via Bank / Raast (' + totalStr + ')',
-              'card': 'Pay with Card (' + totalStr + ')'
+              'card': 'Pay with Card via Safepay (' + totalStr + ')'
             };
 
             function updatePanes() {

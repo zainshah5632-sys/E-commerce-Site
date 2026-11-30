@@ -20,3 +20,6 @@ services:
       - { key: SMTP_PASS, sync: false }
       - { key: SMTP_FROM_EMAIL, sync: false }
       - { key: SMTP_FROM_NAME, value: "GlassCart" }
+      - { key: SAFEPAY_PUBLIC_KEY, sync: false }
+      - { key: SAFEPAY_SECRET_KEY, sync: false }
+      - { key: SAFEPAY_ENV, value: "sandbox" }
