@@ -41,16 +41,16 @@ final class Auth
 
         $meta = array_merge([
             'full_name'      => trim($fullName),
-            'email_verified' => false,
+            'email_verified' => true,
         ], $extraMetadata);
 
         $body = [
             'email'         => strtolower(trim($email)),
             'password'      => $password,
-            'email_confirm' => false, // Require email verification
+            'email_confirm' => true, // Directly confirm account without requiring OTP
             'user_metadata' => $meta,
             'app_metadata'  => [
-                'email_verified' => false,
+                'email_verified' => true,
                 'provider'       => 'email',
             ],
         ];
@@ -64,7 +64,7 @@ final class Auth
                 ProfileRepository::upsert($uid, array_merge($meta, [
                     'email'       => strtolower(trim($email)),
                     'role'        => 'customer',
-                    'is_verified' => false,
+                    'is_verified' => true,
                 ]));
             }
             return ['ok' => true, 'user' => $user];
@@ -81,7 +81,7 @@ final class Auth
             ProfileRepository::upsert($localUid, array_merge($meta, [
                 'email'       => strtolower(trim($email)),
                 'role'        => 'customer',
-                'is_verified' => false,
+                'is_verified' => true,
             ]));
             return ['ok' => true, 'user' => $user];
         }
@@ -145,17 +145,30 @@ final class Auth
     {
         $cleanEmail = strtolower(trim($email));
         $profile = ProfileRepository::findByEmail($cleanEmail);
+        $headers = [
+            'apikey: ' . $this->secretKey,
+            'Authorization: Bearer ' . $this->secretKey,
+        ];
+
         if ($profile && !empty($profile['id'])) {
             $url = "{$this->baseUrl}/auth/v1/admin/users/{$profile['id']}";
-            $headers = [
-                'apikey: ' . $this->secretKey,
-                'Authorization: Bearer ' . $this->secretKey,
-            ];
             $res = $this->client->execute('GET', $url, $headers, null);
             if ($res->ok && is_array($res->data)) {
                 return $res->data;
             }
         }
+
+        // Fallback: search admin users list by email
+        $url = "{$this->baseUrl}/auth/v1/admin/users?page=1&per_page=50";
+        $res = $this->client->execute('GET', $url, $headers, null);
+        if ($res->ok && is_array($res->data) && !empty($res->data['users']) && is_array($res->data['users'])) {
+            foreach ($res->data['users'] as $u) {
+                if (strtolower((string)($u['email'] ?? '')) === $cleanEmail) {
+                    return $u;
+                }
+            }
+        }
+
         return null;
     }
 
@@ -187,14 +200,21 @@ final class Auth
             $errorCode = strtolower((string)($data['error_code'] ?? ''));
             $errorMsg = strtolower((string)($data['msg'] ?? ($data['message'] ?? '')));
 
-            // Check if login failed specifically due to unconfirmed / unverified email
+            // Auto-confirm legacy or unconfirmed users in Supabase since OTP is disabled
             if ($errorCode === 'email_not_confirmed' || str_contains($rawError, 'email not confirmed') || str_contains($errorMsg, 'email not confirmed')) {
-                return [
-                    'ok'    => false,
-                    'error' => 'email_not_confirmed',
-                    'email' => $cleanEmail,
-                ];
+                $userRecord = $this->getUserByEmail($cleanEmail);
+                if ($userRecord && !empty($userRecord['id'])) {
+                    $this->confirmUserEmail((string)$userRecord['id']);
+                    // Retry authentication now that user is confirmed
+                    $retryRes = $this->client->execute('POST', $url, $headers, json_encode($body));
+                    if ($retryRes->ok && is_array($retryRes->data) && !empty($retryRes->data['user']['id'])) {
+                        $res = $retryRes;
+                    }
+                }
             }
+        }
+
+        if (!$res->ok || !is_array($res->data) || empty($res->data['user']['id'])) {
 
             // Local fallback authentication when database service is unreachable
             if ($res->status === 0 && Env::get('APP_ENV') === 'local') {
