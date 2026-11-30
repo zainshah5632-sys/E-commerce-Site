@@ -212,13 +212,6 @@ final class Auth
 
                 $cachedProfile = ProfileRepository::findByEmail($cleanEmail);
                 if ($cachedProfile !== null) {
-                    if (empty($cachedProfile['is_verified']) && ($cachedProfile['role'] ?? 'customer') !== 'admin') {
-                        return [
-                            'ok'    => false,
-                            'error' => 'email_not_confirmed',
-                            'email' => $cleanEmail,
-                        ];
-                    }
                     return [
                         'ok'   => true,
                         'user' => [
@@ -256,21 +249,6 @@ final class Auth
         $profile = ProfileRepository::find($uid);
         $role = $profile['role'] ?? ($userData['app_metadata']['role'] ?? 'customer');
         $name = $profile['full_name'] ?? ($userData['user_metadata']['full_name'] ?? '');
-
-        // Enforce email verification check for non-admin accounts
-        $confirmedAt = $userData['email_confirmed_at'] ?? ($userData['confirmed_at'] ?? null);
-        $userMeta = $userData['user_metadata'] ?? [];
-        $appMeta = $userData['app_metadata'] ?? [];
-        $isVerified = ($confirmedAt !== null) || (!empty($userMeta['email_verified'])) || (!empty($appMeta['email_verified']));
-
-        if ($role !== 'admin' && !$isVerified) {
-            return [
-                'ok'    => false,
-                'error' => 'email_not_confirmed',
-                'email' => $userEmail,
-                'uid'   => $uid,
-            ];
-        }
 
         return [
             'ok'   => true,

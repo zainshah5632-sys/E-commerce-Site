@@ -24,7 +24,7 @@ final class AuthController
 
     public function loginForm(Request $request): Response
     {
-        $next = $this->sanitizeNext($request->query('next'));
+        $next = $this->sanitizeNext($request->query('next', '/'));
         return Response::html(View::render('pages/login', [
             'title'   => 'Sign In | GlassCart',
             'next'    => $next,
@@ -83,7 +83,7 @@ final class AuthController
                 return Response::html(View::render('pages/login', [
                     'title'   => 'Sign In | GlassCart',
                     'next'    => $next,
-                    'errors'  => ['login' => 'Invalid credentials.'],
+                    'errors'  => ['login' => 'Invalid email or password.'],
                     'noindex' => true,
                 ]), 401);
             }
@@ -95,22 +95,10 @@ final class AuthController
         if (!$res['ok'] || empty($res['user'])) {
             RateLimiter::hit($rateKey, 5, 900);
 
-            // If the user's email is not confirmed, block login and direct them to verification
-            if (($res['error'] ?? '') === 'email_not_confirmed') {
-                $session->set('pending_verification_email', $targetEmail);
-                return Response::html(View::render('pages/login', [
-                    'title'            => 'Sign In | GlassCart',
-                    'next'             => $next,
-                    'errors'           => ['login' => 'Your email address has not been verified yet. Please enter the 6-digit code sent to your email to activate your account.'],
-                    'unverified_email' => $targetEmail,
-                    'noindex'          => true,
-                ]), 403);
-            }
-
             return Response::html(View::render('pages/login', [
                 'title'   => 'Sign In | GlassCart',
                 'next'    => $next,
-                'errors'  => ['login' => 'Invalid credentials.'],
+                'errors'  => ['login' => 'Invalid email or password.'],
                 'noindex' => true,
             ]), 401);
         }
@@ -122,7 +110,9 @@ final class AuthController
         $session->setAuth($user['uid'], $user['email'], $user['name'], $user['role']);
         $session->flash('success', "Welcome back, {$user['name']}!");
 
-        return Response::redirect($next);
+        // Redirect directly to the homepage unless a specific deep-link was requested
+        $redirectTarget = ($next && $next !== '/account' && $next !== '/login' && !str_starts_with($next, '/login')) ? $next : '/';
+        return Response::redirect($redirectTarget);
     }
 
     public function registerForm(Request $request): Response
@@ -823,7 +813,7 @@ HTML;
     public function sanitizeNext(?string $next): string
     {
         if ($next === null || $next === '' || !str_starts_with($next, '/') || str_starts_with($next, '//')) {
-            return '/account';
+            return '/';
         }
         // Strict separation: Customer login must never redirect to the admin console
         if (str_starts_with($next, '/admin')) {
