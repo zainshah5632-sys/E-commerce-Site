@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PORT = 9223;
+const PORT = 9224;
 const APP_URL = 'http://127.0.0.1:8080';
 const SCREENSHOT_DIR = 'C:\\Users\\hp\\.gemini\\antigravity\\brain\\2034499c-cb82-4abd-ac4e-781f3ee0f122\\screenshots';
 
@@ -100,18 +100,43 @@ async function captureScreenshot(filepath) {
   fs.writeFileSync(filepath, Buffer.from(result.data, 'base64'));
 }
 
-console.log('\n--- Testing Reset Password Page ---');
+console.log('\n--- 1. Testing Homepage Redirect Interceptor on #error=access_denied&error_code=otp_expired ---');
+await setViewport(390, 844);
+await client.send('Page.navigate', {
+  url: `${APP_URL}/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired`
+});
+await new Promise(r => setTimeout(r, 800));
+
+const currentPath = await evalJs('window.location.pathname');
+console.log(`[Homepage Interceptor] Redirected from / to: ${currentPath} (Expected: /reset-password)`);
+const errorVisible = await evalJs('document.getElementById("reset-error-box").style.display !== "none"');
+console.log(`[Homepage Interceptor] Error card visible: ${errorVisible ? 'YES' : 'NO'}`);
+const errorText = await evalJs('document.getElementById("reset-error-message").textContent');
+console.log(`[Homepage Interceptor] Error message text: ${errorText.substring(0, 70)}...`);
+
+const ssExpired390 = `${SCREENSHOT_DIR}\\reset-password-expired-390px.png`;
+await captureScreenshot(ssExpired390);
+console.log(`[Homepage Interceptor] Expired link screenshot saved: ${ssExpired390}`);
+
+// Also test desktop expired view
+await setViewport(1280, 800);
+await new Promise(r => setTimeout(r, 300));
+const ssExpired1280 = `${SCREENSHOT_DIR}\\reset-password-expired-1280px.png`;
+await captureScreenshot(ssExpired1280);
+console.log(`[Homepage Interceptor] Desktop expired link screenshot saved: ${ssExpired1280}`);
+
+console.log('\n--- 2. Testing Valid Token Set New Password Flow Across Viewports ---');
 for (const vp of VIEWPORTS) {
   await setViewport(vp.width, vp.height);
   // Navigate with a simulated hash fragment access_token
   await client.send('Page.navigate', {
-    url: `${APP_URL}/reset-password#access_token=simulated_jwt_token&type=recovery`
+    url: `${APP_URL}/reset-password#access_token=simulated_valid_jwt_token&type=recovery`
   });
   await new Promise(r => setTimeout(r, 600));
 
   // Test hash token extraction
   const tokenVal = await evalJs('document.getElementById("hidden-access-token").value');
-  console.log(`[${vp.name}] Hash token populated into input: ${tokenVal === 'simulated_jwt_token' ? 'YES' : 'NO'}`);
+  console.log(`[${vp.name}] Hash token populated into input: ${tokenVal === 'simulated_valid_jwt_token' ? 'YES' : 'NO'}`);
 
   // Test typing a weak password
   await evalJs(`{
@@ -150,7 +175,7 @@ for (const vp of VIEWPORTS) {
   console.log(`[${vp.name}] Screenshot saved: ${ssPath}`);
 }
 
-console.log('\n--- Testing Forgot Password Page ---');
+console.log('\n--- 3. Testing Forgot Password Page ---');
 for (const vp of [VIEWPORTS[1], VIEWPORTS[3]]) {
   await setViewport(vp.width, vp.height);
   await client.send('Page.navigate', { url: `${APP_URL}/forgot-password` });
@@ -166,5 +191,5 @@ for (const vp of [VIEWPORTS[1], VIEWPORTS[3]]) {
 
 client.ws.close();
 chromeProc.kill();
-console.log('\nAll browser visual & interaction checks finished!');
+console.log('\nAll browser visual & interaction checks finished successfully!');
 process.exit(0);

@@ -5,6 +5,7 @@ $token = $token ?? '';
 $accessToken = $access_token ?? '';
 $tokenHash = $token_hash ?? '';
 $code = $code ?? '';
+$email = $email ?? '';
 $errors = $errors ?? [];
 $errorDescription = $error_description ?? '';
 ?>
@@ -14,19 +15,27 @@ $errorDescription = $error_description ?? '';
       <div style="display: inline-flex; padding: var(--s-3); border-radius: var(--r-pill); background: var(--grad-brand-soft); margin-bottom: var(--s-3); color: var(--brand-600);">
         <?= icon('shield') ?>
       </div>
-      <h1>Set New Password</h1>
-      <p>Enter a secure, unique new password for your GlassCart account.</p>
+      <h1 id="reset-page-title">Set New Password</h1>
+      <p id="reset-page-subtitle">Enter a secure, unique new password for your GlassCart account.</p>
     </div>
 
-    <!-- Server or Client-side Error Notice -->
+    <!-- Expired or Invalid Link Notice Card -->
     <div id="reset-error-box" class="alert alert--error glass--strong" style="<?= empty($errors['reset']) ? 'display: none;' : '' ?> margin-bottom: var(--s-5);">
-      <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-        <span id="reset-error-message"><?= !empty($errors['reset']) ? e($errors['reset']) : '' ?></span>
-        <div style="margin-top: 6px;">
-          <a href="<?= url('/forgot-password') ?>" class="btn btn--outline btn--sm" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 0.85rem;">
+      <div style="display: flex; flex-direction: column; gap: 10px; width: 100%;">
+        <div style="display: flex; align-items: flex-start; gap: 8px;">
+          <strong style="font-size: 0.95rem;">Link Expired or Already Used</strong>
+        </div>
+        <span id="reset-error-message" style="font-size: 0.9rem; line-height: 1.5;">
+          <?= !empty($errors['reset']) ? e($errors['reset']) : 'The password recovery link you clicked is invalid or has expired. Recovery links expire after 1 hour and can only be used once.' ?>
+        </span>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px;">
+          <a href="<?= url('/forgot-password') ?>" class="btn btn--primary btn--sm" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
             <?= icon('refresh') ?>
             <span>Request New Recovery Link</span>
           </a>
+          <button type="button" id="btn-show-otp-fallback" class="btn btn--outline btn--sm" style="font-size: 0.85rem;">
+            <span>Enter Email &amp; OTP Code</span>
+          </button>
         </div>
       </div>
     </div>
@@ -34,7 +43,7 @@ $errorDescription = $error_description ?? '';
     <!-- Token Missing Notice (Only if neither server token nor hash token exists) -->
     <div id="token-missing-banner" class="alert alert--warning glass--strong" style="display: none; margin-bottom: var(--s-5);">
       <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
-        <span><strong>No active recovery session found.</strong> If you clicked a link from your email, please ensure the complete link was opened, or request a new recovery email.</span>
+        <span><strong>No active recovery session found.</strong> If you received an email link, please make sure you clicked the full link, or request a fresh link below.</span>
         <div style="margin-top: 4px;">
           <a href="<?= url('/forgot-password') ?>" class="btn btn--primary btn--sm" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
             <span>Request Password Reset Email</span>
@@ -52,8 +61,37 @@ $errorDescription = $error_description ?? '';
       <input type="hidden" name="token_hash" id="hidden-token-hash" value="<?= ea($tokenHash) ?>">
       <input type="hidden" name="code" id="hidden-code" value="<?= ea($code) ?>">
 
+      <!-- Optional Direct Email + OTP inputs (shown if link was expired or user enters OTP) -->
+      <div id="otp-fields-container" style="display: none; margin-bottom: var(--s-4); padding: var(--s-3); border-radius: var(--r-md); background: rgba(0,0,0,0.03); border: 1px solid var(--glass-border);">
+        <div style="font-size: 0.85rem; font-weight: 600; color: var(--brand-600); margin-bottom: 8px;">
+          Verify with Email &amp; Recovery Code
+        </div>
+        <div class="form-group" style="margin-bottom: var(--s-3);">
+          <label for="recovery-email" class="form-label" style="font-size: 0.85rem;">Account Email</label>
+          <input
+            type="email"
+            id="recovery-email"
+            name="email"
+            class="form-input form-input--sm"
+            value="<?= ea($email) ?>"
+            placeholder="you@example.com"
+          >
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="recovery-otp" class="form-label" style="font-size: 0.85rem;">8-Digit Recovery Code</label>
+          <input
+            type="text"
+            id="recovery-otp"
+            name="otp"
+            class="form-input form-input--sm"
+            placeholder="e.g. 12345678"
+            maxlength="20"
+          >
+        </div>
+      </div>
+
       <!-- New Password Field -->
-      <div class="form-group">
+      <div class="form-group" id="group-new-password">
         <label for="new-password" class="form-label">
           <span>New Password</span>
           <span style="color: var(--brand-500); font-size: 0.82rem; font-weight: normal; margin-left: auto;" id="strength-text">Minimum 8 characters</span>
@@ -121,7 +159,7 @@ $errorDescription = $error_description ?? '';
       </div>
 
       <!-- Confirm New Password Field -->
-      <div class="form-group" style="margin-top: var(--s-4);">
+      <div class="form-group" id="group-confirm-password" style="margin-top: var(--s-4);">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <label for="confirm-new-password" class="form-label" style="margin-bottom: 0;">Confirm New Password</label>
           <span id="match-status" style="font-size: 0.8rem; font-weight: 500;"></span>
@@ -154,7 +192,7 @@ $errorDescription = $error_description ?? '';
 
       <div style="margin-top: var(--s-6);">
         <button type="submit" id="btn-submit-reset" class="btn btn--primary btn--block btn--lg" style="display: flex; justify-content: center; align-items: center; gap: 8px;">
-          <span>Reset Password &amp; Sign In</span>
+          <span>Update Password &amp; Sign In</span>
           <?= icon('arrow-right') ?>
         </button>
       </div>
@@ -180,64 +218,108 @@ $errorDescription = $error_description ?? '';
   const errorMessage = document.getElementById('reset-error-message');
   const tokenMissingBanner = document.getElementById('token-missing-banner');
   const resetForm = document.getElementById('reset-password-form');
+  const otpContainer = document.getElementById('otp-fields-container');
+  const showOtpBtn = document.getElementById('btn-show-otp-fallback');
 
-  // Check URL Hash (#access_token=... or #error=...)
-  const hash = window.location.hash.startsWith('#') ? window.location.hash.substring(1) : window.location.hash;
-  const hashParams = new URLSearchParams(hash);
-  const hashAccessToken = hashParams.get('access_token');
-  const hashError = hashParams.get('error');
-  const hashErrorDescription = hashParams.get('error_description');
+  if (showOtpBtn && otpContainer) {
+    showOtpBtn.addEventListener('click', function() {
+      otpContainer.style.display = otpContainer.style.display === 'none' ? 'block' : 'none';
+      if (otpContainer.style.display === 'block') {
+        const emailInput = document.getElementById('recovery-email');
+        if (emailInput && !emailInput.value) emailInput.focus();
+        else {
+          const otpInput = document.getElementById('recovery-otp');
+          if (otpInput) otpInput.focus();
+        }
+      }
+    });
+  }
 
-  // Check Query String (?code=... or ?token=... or ?error=...)
-  const queryParams = new URLSearchParams(window.location.search);
-  const queryCode = queryParams.get('code');
-  const queryToken = queryParams.get('token') || queryParams.get('token_hash');
-  const queryError = queryParams.get('error');
-  const queryErrorDescription = queryParams.get('error_description');
+  function processRecoveryCredentials() {
+    // Parse URL Hash (#access_token=... or #error=...)
+    const hash = window.location.hash.startsWith('#') ? window.location.hash.substring(1) : window.location.hash;
+    const hashParams = new URLSearchParams(hash);
+    const hashAccessToken = hashParams.get('access_token');
+    const hashError = hashParams.get('error');
+    const hashErrorCode = hashParams.get('error_code');
+    const hashErrorDescription = hashParams.get('error_description');
 
-  // Handle Supabase error callback
-  if (hashError || queryError) {
-    const rawDesc = hashErrorDescription || queryErrorDescription || 'The password reset link is invalid or has expired.';
-    const cleanDesc = decodeURIComponent(rawDesc.replace(/\+/g, ' '));
-    if (errorMessage && errorBox) {
-      errorMessage.textContent = cleanDesc + ' Please request a fresh recovery email.';
-      errorBox.style.display = 'block';
+    // Parse Query String (?code=... or ?token=... or ?error=...)
+    const queryParams = new URLSearchParams(window.location.search);
+    const queryCode = queryParams.get('code');
+    const queryToken = queryParams.get('token') || queryParams.get('token_hash');
+    const queryError = queryParams.get('error');
+    const queryErrorCode = queryParams.get('error_code');
+    const queryErrorDescription = queryParams.get('error_description');
+
+    // Handle Supabase error callback (e.g. otp_expired, access_denied)
+    if (hashError || queryError || hashErrorCode || queryErrorCode) {
+      const isExpired = (hashErrorCode === 'otp_expired' || queryErrorCode === 'otp_expired' ||
+        (hashErrorDescription && hashErrorDescription.toLowerCase().includes('expired')) ||
+        (queryErrorDescription && queryErrorDescription.toLowerCase().includes('expired')));
+
+      if (errorMessage && errorBox) {
+        if (isExpired) {
+          errorMessage.textContent = 'The password reset link is invalid or has expired (email link scanners or clicking multiple times can expire links). Please click below to request a fresh recovery email, or enter your 8-digit OTP code.';
+        } else {
+          const rawDesc = hashErrorDescription || queryErrorDescription || 'The password reset link is invalid or has expired.';
+          errorMessage.textContent = decodeURIComponent(rawDesc.replace(/\+/g, ' ')) + ' Please request a fresh recovery email.';
+        }
+        errorBox.style.display = 'block';
+      }
+
+      if (otpContainer) {
+        // Auto-reveal OTP fields so user can input code from email
+        otpContainer.style.display = 'block';
+      }
+    }
+
+    // Populate access token from hash fragment if present (successful link verification)
+    if (hashAccessToken) {
+      if (hiddenAccessToken) hiddenAccessToken.value = hashAccessToken;
+      if (hiddenToken && !hiddenToken.value) hiddenToken.value = hashAccessToken;
+      if (errorBox) errorBox.style.display = 'none';
+      if (tokenMissingBanner) tokenMissingBanner.style.display = 'none';
+      if (otpContainer) otpContainer.style.display = 'none';
+
+      // Focus on the new password field
+      const newPwdField = document.getElementById('new-password');
+      if (newPwdField) newPwdField.focus();
+
+      // Remove the hash fragment from the browser URL for clean security
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname + (window.location.search || ''));
+      }
+    }
+
+    // Populate code from query param
+    if (queryCode && hiddenCode && !hiddenCode.value) {
+      hiddenCode.value = queryCode;
+    }
+
+    // Populate token hash from query param
+    if (queryToken && hiddenTokenHash && !hiddenTokenHash.value) {
+      hiddenTokenHash.value = queryToken;
+      if (hiddenToken && !hiddenToken.value) hiddenToken.value = queryToken;
+    }
+
+    // If no credentials anywhere (neither PHP server rendered token, nor hash token, nor query code)
+    const hasCredential = (hiddenAccessToken && hiddenAccessToken.value)
+      || (hiddenToken && hiddenToken.value)
+      || (hiddenTokenHash && hiddenTokenHash.value)
+      || (hiddenCode && hiddenCode.value);
+
+    if (!hasCredential && (!hashError && !queryError && !hashErrorCode && !queryErrorCode)) {
+      if (errorBox && errorBox.style.display !== 'none') {
+        // already showing server error
+      } else if (tokenMissingBanner) {
+        tokenMissingBanner.style.display = 'block';
+      }
     }
   }
 
-  // Populate access token from hash fragment if present
-  if (hashAccessToken) {
-    if (hiddenAccessToken) hiddenAccessToken.value = hashAccessToken;
-    if (hiddenToken && !hiddenToken.value) hiddenToken.value = hashAccessToken;
-    // Remove the hash fragment from the browser URL for security
-    if (window.history && window.history.replaceState) {
-      window.history.replaceState(null, '', window.location.pathname + (window.location.search || ''));
-    }
-  }
-
-  // Populate code from query param
-  if (queryCode && hiddenCode && !hiddenCode.value) {
-    hiddenCode.value = queryCode;
-  }
-
-  // Populate token hash from query param
-  if (queryToken && hiddenTokenHash && !hiddenTokenHash.value) {
-    hiddenTokenHash.value = queryToken;
-    if (hiddenToken && !hiddenToken.value) hiddenToken.value = queryToken;
-  }
-
-  // If no credentials anywhere (neither PHP server rendered token, nor hash token, nor query code)
-  const hasCredential = (hiddenAccessToken && hiddenAccessToken.value)
-    || (hiddenToken && hiddenToken.value)
-    || (hiddenTokenHash && hiddenTokenHash.value)
-    || (hiddenCode && hiddenCode.value);
-
-  if (!hasCredential && (!hashError && !queryError)) {
-    // Only show informational warning if no explicit error is displayed
-    if (tokenMissingBanner) {
-      tokenMissingBanner.style.display = 'block';
-    }
-  }
+  processRecoveryCredentials();
+  window.addEventListener('hashchange', processRecoveryCredentials);
 
   // 2. Real-time Password Strength Validation
   const newPasswordInput = document.getElementById('new-password');
@@ -258,11 +340,11 @@ $errorDescription = $error_description ?? '';
     if (met) {
       el.style.color = 'var(--text-1)';
       el.style.fontWeight = '500';
-      if (dot) dot.style.background = '#16a34a'; // green
+      if (dot) dot.style.background = '#16a34a';
     } else {
       el.style.color = 'var(--text-3)';
       el.style.fontWeight = 'normal';
-      if (dot) dot.style.background = '#9ca3af'; // gray
+      if (dot) dot.style.background = '#9ca3af';
     }
   }
 

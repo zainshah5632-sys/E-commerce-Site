@@ -41,3 +41,30 @@ $canonical = $canonicalUrl ?? url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_
 
 <!-- Theme Initializer (blocking to prevent FOUC per D-012) -->
 <script src="<?= asset('assets/js/theme-init.js') ?>"></script>
+
+<!-- Global Supabase Recovery Redirect Interceptor -->
+<script>
+(function() {
+  try {
+    var h = window.location.hash || '';
+    var s = window.location.search || '';
+    var p = window.location.pathname || '';
+    if (p !== '/reset-password') {
+      // 1. Successful Supabase recovery redirect containing access_token & type=recovery
+      if (h.indexOf('access_token=') !== -1 && h.indexOf('type=recovery') !== -1) {
+        window.location.replace('/reset-password' + s + h);
+        return;
+      }
+      // 2. Supabase recovery error (e.g. otp_expired, access_denied) landing on homepage
+      if (h.indexOf('otp_expired') !== -1 || (h.indexOf('error=') !== -1 && (h.indexOf('recovery') !== -1 || h.indexOf('Email') !== -1 || h.indexOf('token') !== -1 || h.indexOf('expired') !== -1))) {
+        window.location.replace('/reset-password' + s + h);
+        return;
+      }
+      if (s.indexOf('otp_expired') !== -1 || (s.indexOf('error=') !== -1 && (s.indexOf('recovery') !== -1 || s.indexOf('expired') !== -1))) {
+        window.location.replace('/reset-password' + s + h);
+        return;
+      }
+    }
+  } catch(e) {}
+})();
+</script>

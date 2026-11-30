@@ -448,6 +448,50 @@ final class Auth
     }
 
     /**
+     * Verifies an email OTP code for password recovery.
+     *
+     * @param string $email User account email
+     * @param string $otp 6- to 8-digit OTP code from recovery email
+     * @return array{ok: bool, data?: array, access_token?: string, user?: array, error?: string}
+     */
+    public function verifyRecoveryOtp(string $email, string $otp): array
+    {
+        $cleanEmail = strtolower(trim($email));
+        $cleanOtp = trim($otp);
+        $url = "{$this->baseUrl}/auth/v1/verify";
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+
+        $body = json_encode([
+            'type'  => 'recovery',
+            'email' => $cleanEmail,
+            'token' => $cleanOtp,
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+
+        if ($res->ok && is_array($res->data) && !empty($res->data['access_token'])) {
+            return [
+                'ok'           => true,
+                'data'         => $res->data,
+                'access_token' => (string)$res->data['access_token'],
+                'user'         => $res->data['user'] ?? null,
+            ];
+        }
+
+        $data = is_array($res->data) ? $res->data : [];
+        $msg = (string)($data['msg'] ?? ($data['message'] ?? ($data['error_description'] ?? '')));
+
+        if (str_contains(strtolower($msg), 'expired') || str_contains(strtolower($msg), 'otp_expired')) {
+            return ['ok' => false, 'error' => 'This recovery code has expired. Please request a new password reset email.'];
+        }
+
+        return ['ok' => false, 'error' => !empty($msg) ? $msg : 'Invalid or expired recovery code. Please check the code or request a new reset email.'];
+    }
+
+    /**
      * Constructs the official OAuth authorization redirect URL.
      */
     public function getOAuthUrl(string $provider, string $redirectTo): string

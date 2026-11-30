@@ -21,7 +21,8 @@ $success = $success ?? false;
         <span style="font-size: 0.85rem; color: var(--text-2); margin-top: 4px;">Click the button in your email to securely choose a new password. Recovery links expire in 1 hour.</span>
       </div>
       <div style="display: flex; flex-direction: column; gap: 10px; margin-top: var(--s-4);">
-        <a href="<?= url('/login') ?>" class="btn btn--primary btn--block btn--lg">Return to Sign In</a>
+        <a href="<?= url('/reset-password' . (!empty($email) ? '?email=' . urlencode($email) : '')) ?>" class="btn btn--primary btn--block btn--lg">Enter New Password / Code &rarr;</a>
+        <a href="<?= url('/login') ?>" class="btn btn--outline btn--block">Return to Sign In</a>
         <a href="<?= url('/forgot-password') ?>" class="btn btn--ghost btn--block btn--sm" style="text-align: center; color: var(--text-3); text-decoration: none;">Try another email address</a>
       </div>
     <?php else: ?>
