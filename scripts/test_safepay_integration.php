@@ -15,7 +15,7 @@ use App\Services\CartService;
 use App\Services\PaymentService;
 use Safepay\Safepay;
 
-$baseUrl = 'http://127.0.0.1:8080';
+$baseUrl = rtrim($argv[1] ?? 'http://127.0.0.1:8080', '/');
 $passes = 0;
 $fails = 0;
 
