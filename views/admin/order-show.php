@@ -26,7 +26,7 @@ $methodLabel = match($method) {
     'easypaisa'     => 'Easypaisa Mobile Wallet',
     'jazzcash'      => 'JazzCash Mobile Account',
     'bank_transfer' => 'Bank Transfer / IBAN',
-    'card'          => 'Credit / Debit Card (Stripe)',
+    'card'          => 'Credit / Debit Card (Safepay Sandbox)',
     default         => 'Cash on Delivery (COD)',
 };
 

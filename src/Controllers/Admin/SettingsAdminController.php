@@ -75,7 +75,11 @@ final class SettingsAdminController
             'bank_account_title'            => $request->string('bank_account_title', 'GlassCart Retail'),
             'bank_account_number'           => $request->string('bank_account_number', '4214 6182 4622 1918'),
 
-            // Tab 2: Visa / Mastercard (Stripe) Credentials
+            // Tab 2: Visa / Mastercard (Safepay) Credentials
+            'safepay_env'                   => $request->string('safepay_env', 'sandbox'),
+            'safepay_public_key'            => $request->string('safepay_public_key'),
+            'safepay_secret_key'            => $request->string('safepay_secret_key'),
+            'safepay_webhook_secret'        => $request->string('safepay_webhook_secret'),
             'stripe_mode'                   => $request->string('stripe_mode', 'test'),
             'stripe_publishable_key'        => $request->string('stripe_publishable_key'),
             'stripe_secret_key'             => $request->string('stripe_secret_key'),

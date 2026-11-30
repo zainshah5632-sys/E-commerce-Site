@@ -20,28 +20,48 @@ final class Cache
         return self::$dir;
     }
 
-    public static function remember(string $key, int $ttlSeconds, callable $callback): mixed
+    public static function get(string $key): mixed
     {
         $file = self::getDir() . DIRECTORY_SEPARATOR . md5($key) . '.cache';
-
         if (is_file($file)) {
-            $mtime = filemtime($file);
-            if ($mtime !== false && (time() - $mtime) < $ttlSeconds) {
-                $raw = @file_get_contents($file);
-                if ($raw !== false) {
-                    $decoded = @json_decode($raw, true);
-                    if ($decoded !== null && isset($decoded['data'])) {
+            $raw = @file_get_contents($file);
+            if ($raw !== false) {
+                $decoded = @json_decode($raw, true);
+                if ($decoded !== null && array_key_exists('data', $decoded)) {
+                    $expiresAt = (int)($decoded['expires_at'] ?? 0);
+                    if ($expiresAt === 0 || $expiresAt > time()) {
                         return $decoded['data'];
                     }
+                    @unlink($file);
                 }
             }
+        }
+        return null;
+    }
+
+    public static function set(string $key, mixed $value, int $ttlSeconds = 3600): void
+    {
+        $file = self::getDir() . DIRECTORY_SEPARATOR . md5($key) . '.cache';
+        $payload = json_encode([
+            'data'       => $value,
+            'expires_at' => ($ttlSeconds > 0) ? (time() + $ttlSeconds) : 0,
+        ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        if ($payload !== false) {
+            @file_put_contents($file, $payload, LOCK_EX);
+        }
+    }
+
+    public static function remember(string $key, int $ttlSeconds, callable $callback): mixed
+    {
+        $cached = self::get($key);
+        if ($cached !== null) {
+            return $cached;
         }
 
         try {
             $data = $callback();
-            $payload = json_encode(['data' => $data], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-            if ($payload !== false) {
-                @file_put_contents($file, $payload, LOCK_EX);
+            if ($data !== null) {
+                self::set($key, $data, $ttlSeconds);
             }
             return $data;
         } catch (Throwable $e) {

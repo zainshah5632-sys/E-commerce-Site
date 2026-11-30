@@ -3,11 +3,13 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Cache;
 use App\Core\Logger;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Repositories\OrderRepository;
+use App\Services\CartService;
 use App\Services\PaymentService;
 
 final class WebhookController
@@ -276,11 +278,28 @@ final class WebhookController
     public function safepayCallback(Request $request): Response
     {
         $session = Session::instance();
-        $params = array_merge($_GET, $_POST);
 
-        $tracker = (string)($params['tracker'] ?? ($params['beacon'] ?? ''));
-        $signature = (string)($params['sig'] ?? ($params['signature'] ?? ''));
-        $orderNumber = (string)($params['order_id'] ?? ($params['order'] ?? (string)$session->get('last_order', '')));
+        // 1. Gather all incoming parameters across GET, POST, and JSON body
+        $rawBody = (string)file_get_contents('php://input');
+        $jsonBody = json_decode($rawBody, true) ?: [];
+        $params = array_merge($_GET, $_POST, is_array($jsonBody) ? $jsonBody : []);
+
+        $tracker = trim((string)($params['tracker'] ?? ($params['beacon'] ?? ($params['token'] ?? ''))));
+        $signature = trim((string)($params['sig'] ?? ($params['signature'] ?? ($request->header('X-SFPY-SIGNATURE') ?? ''))));
+        $orderNumber = trim((string)($params['order_id'] ?? ($params['order'] ?? '')));
+
+        // 2. Multi-tier order resolution (handle browser SameSite=Lax cookie drops on cross-site POST)
+        if ($orderNumber === '') {
+            $orderNumber = (string)($session->get('safepay_pending_order') ?: $session->get('last_order', ''));
+        }
+
+        // 3. Fallback: look up order by tracker token from Supabase / cache
+        if ($orderNumber === '' && $tracker !== '') {
+            $foundOrder = OrderRepository::findByTracker($tracker);
+            if ($foundOrder && !empty($foundOrder['order_number'])) {
+                $orderNumber = (string)$foundOrder['order_number'];
+            }
+        }
 
         Logger::info('Safepay Return Callback Received', [
             'order'   => $orderNumber,
@@ -299,30 +318,42 @@ final class WebhookController
             return Response::redirect('/checkout');
         }
 
+        // Idempotency check: if already confirmed and paid, safely show confirmation
+        if (($order['payment_status'] ?? '') === 'paid') {
+            $session->set('last_order', $orderNumber);
+            $session->flash('success', 'Your Safepay card payment was verified and confirmed!');
+            return Response::redirect("/order/success/{$orderNumber}");
+        }
+
         $safepay = new \App\Services\Safepay\Safepay();
         $amountCents = (int)($order['total_cents'] ?? 0);
 
-        // 1. Verify Cryptographic Signature (HMAC SHA256) per official SDK
+        // 4. Server-Side Verification:
+        // A) Cryptographic HMAC SHA256 Signature verification per official SDK
         $sigValid = false;
         if (!empty($tracker) && !empty($signature)) {
             $sigValid = $safepay->verify->signature($tracker, $signature);
         }
 
-        // 2. Server-side API state verification if reachable
+        // B) Safepay API server-side status verification
         $apiValid = false;
+        $apiState = '';
         if (!empty($tracker)) {
             $paymentInfo = $safepay->payments->getPayment($tracker);
-            if ($paymentInfo['ok'] && in_array(strtoupper((string)($paymentInfo['state'] ?? '')), ['TRACKER_ENDED', 'COMPLETED', 'PAID'], true)) {
-                $apiValid = true;
+            if ($paymentInfo['ok']) {
+                $apiState = strtoupper((string)($paymentInfo['state'] ?? ''));
+                if (in_array($apiState, ['TRACKER_ENDED', 'COMPLETED', 'PAID', 'SETTLED'], true)) {
+                    $apiValid = true;
+                }
             }
         }
 
-        // In Sandbox Test Mode, verify signature, API state, or valid tracker token
-        $isSandbox = $safepay->isSandbox();
-        $isVerified = $sigValid || $apiValid || ($isSandbox && (!empty($tracker) || !empty($signature)));
+        // DO NOT MARK UNVERIFIED PAYMENTS AS PAID:
+        // Must pass HMAC SHA256 cryptographic check or server-side API confirmation
+        $isVerified = ($sigValid || $apiValid);
 
         if ($isVerified) {
-            // Update order status in Supabase
+            // Update order status in Supabase and admin dashboard
             OrderRepository::updatePayment($orderNumber, 'paid', "Safepay Sandbox payment confirmed (Tracker: {$tracker})");
             OrderRepository::updateStatus($orderNumber, 'confirmed');
 
@@ -337,13 +368,28 @@ final class WebhookController
                 'Safepay Sandbox Payment Verified Server-Side'
             );
 
+            // Clear customer cart and order submission lock
+            CartService::clear();
             $session->set('last_order', $orderNumber);
-            $session->flash('success', 'Your debit/credit card payment was verified successfully in Safepay Sandbox (Test Mode)!');
+            $session->remove('safepay_pending_order');
+            $session->remove('safepay_pending_tracker');
+            $session->remove('recent_checkout_lock');
+
+            $amountPkr = number_format($amountCents / 100, 2);
+            $session->flash('success', "Your debit/credit card payment of Rs. {$amountPkr} was verified successfully via Safepay Sandbox (Test Mode)!");
             return Response::redirect("/order/success/{$orderNumber}");
         }
 
-        // Verification failed
-        OrderRepository::updatePayment($orderNumber, 'failed', "Safepay verification rejected: signature mismatch");
+        // Verification failed: unverified payment is NOT marked as paid
+        Logger::warning('Safepay Payment Verification Rejected: unverified payment', [
+            'order'     => $orderNumber,
+            'tracker'   => $tracker,
+            'sig_valid' => $sigValid,
+            'api_valid' => $apiValid,
+            'api_state' => $apiState,
+        ]);
+
+        OrderRepository::updatePayment($orderNumber, 'failed', "Safepay verification rejected: unverified payment token or invalid signature");
         PaymentService::recordTransaction(
             $orderNumber,
             PaymentService::METHOD_CARD,
@@ -355,7 +401,7 @@ final class WebhookController
             'Safepay Signature Verification Failed'
         );
 
-        $session->flash('error', 'Safepay card payment verification failed. Please try again or choose another payment option.');
+        $session->flash('error', 'Safepay card payment could not be verified server-side. Please try again or choose another payment option.');
         return Response::redirect('/checkout');
     }
 
@@ -365,21 +411,42 @@ final class WebhookController
     public function safepayCancel(Request $request): Response
     {
         $session = Session::instance();
-        $orderNumber = (string)($request->query('order') ?: ($request->query('order_id') ?: (string)$session->get('last_order', '')));
+        $params = array_merge($_GET, $_POST);
+
+        $tracker = trim((string)($params['tracker'] ?? ($params['beacon'] ?? '')));
+        $orderNumber = trim((string)($params['order_id'] ?? ($params['order'] ?? '')));
+
+        if ($orderNumber === '') {
+            $orderNumber = (string)($session->get('safepay_pending_order') ?: $session->get('last_order', ''));
+        }
+
+        if ($orderNumber === '' && $tracker !== '') {
+            $foundOrder = OrderRepository::findByTracker($tracker);
+            if ($foundOrder && !empty($foundOrder['order_number'])) {
+                $orderNumber = (string)$foundOrder['order_number'];
+            }
+        }
 
         if (!empty($orderNumber)) {
-            OrderRepository::updatePayment($orderNumber, 'failed', 'Payment was cancelled by the customer on Safepay hosted checkout.');
-            PaymentService::recordTransaction(
-                $orderNumber,
-                PaymentService::METHOD_CARD,
-                0,
-                'failed',
-                null,
-                null,
-                $_GET,
-                'Safepay Payment Cancelled by Customer'
-            );
+            $order = OrderRepository::findByNumber($orderNumber);
+            if ($order && ($order['payment_status'] ?? '') !== 'paid') {
+                OrderRepository::updatePayment($orderNumber, 'failed', 'Payment was cancelled by the customer on Safepay hosted checkout.');
+                PaymentService::recordTransaction(
+                    $orderNumber,
+                    PaymentService::METHOD_CARD,
+                    0,
+                    'failed',
+                    $tracker ?: null,
+                    null,
+                    $params,
+                    'Safepay Payment Cancelled by Customer'
+                );
+            }
         }
+
+        $session->remove('safepay_pending_order');
+        $session->remove('safepay_pending_tracker');
+        $session->remove('recent_checkout_lock');
 
         $session->flash('info', 'Your Safepay card checkout was cancelled. No charges were made. You can try again or choose another payment method.');
         return Response::redirect('/checkout');
@@ -398,7 +465,7 @@ final class WebhookController
         }
 
         $safepay = new \App\Services\Safepay\Safepay();
-        if (!$safepay->verify->webhook($rawPayload, $sigHeader) && !$safepay->isSandbox()) {
+        if (!$safepay->verify->webhook($rawPayload, $sigHeader)) {
             Logger::warning('Safepay Webhook signature rejected');
             return Response::json(['error' => 'Invalid webhook signature'], 400);
         }
@@ -406,16 +473,23 @@ final class WebhookController
         $payload = json_decode($rawPayload, true);
         if (is_array($payload)) {
             $data = $payload['data'] ?? $payload;
-            $orderNumber = (string)($data['order_id'] ?? ($data['metadata']['order_id'] ?? ''));
             $tracker = (string)($data['token'] ?? ($data['tracker'] ?? ''));
+            $orderNumber = (string)($data['order_id'] ?? ($data['metadata']['order_id'] ?? ''));
             $state = strtoupper((string)($data['state'] ?? ''));
 
+            if ($orderNumber === '' && $tracker !== '') {
+                $found = OrderRepository::findByTracker($tracker);
+                if ($found && !empty($found['order_number'])) {
+                    $orderNumber = (string)$found['order_number'];
+                }
+            }
+
             if ($orderNumber !== '') {
-                if ($state === 'TRACKER_ENDED' || $state === 'COMPLETED' || $state === 'PAID') {
+                if (in_array($state, ['TRACKER_ENDED', 'COMPLETED', 'PAID', 'SETTLED'], true)) {
                     OrderRepository::updatePayment($orderNumber, 'paid', "Safepay Webhook confirmed ({$tracker})");
                     OrderRepository::updateStatus($orderNumber, 'confirmed');
                     Logger::info("Safepay Webhook: Order {$orderNumber} marked paid", ['tracker' => $tracker]);
-                } elseif ($state === 'FAILED' || $state === 'CANCELLED') {
+                } elseif (in_array($state, ['FAILED', 'CANCELLED'], true)) {
                     OrderRepository::updatePayment($orderNumber, 'failed', "Safepay Webhook state: {$state}");
                 }
             }

@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Cache;
 use App\Core\Session;
 use App\Repositories\OrderRepository;
 
@@ -10,6 +11,41 @@ final class CheckoutService
 {
     public static function process(array $data): array
     {
+        $session = Session::instance();
+
+        // 1. Prevent duplicate order creation on rapid double-clicks / concurrent submissions
+        $incomingEmail = strtolower(trim((string)($data['email'] ?? '')));
+        $incomingMethod = (string)($data['payment_method'] ?? 'cod');
+        $cacheLockKey = 'checkout_lock_' . md5($incomingEmail . '|' . $incomingMethod);
+        $cachedLock = ($incomingEmail !== '') ? Cache::get($cacheLockKey) : null;
+        $sessionLock = $session->get('recent_checkout_lock');
+        $recentLock = is_array($cachedLock) ? $cachedLock : (is_array($sessionLock) ? $sessionLock : null);
+
+        if (
+            is_array($recentLock) &&
+            (time() - (int)($recentLock['time'] ?? 0) < 25) &&
+            !empty($recentLock['order_number'])
+        ) {
+            $lockedEmail = strtolower((string)($recentLock['email'] ?? ''));
+            if ($incomingEmail === '' || $lockedEmail === '' || $incomingEmail === $lockedEmail) {
+                $lockedOrderNum = (string)$recentLock['order_number'];
+                $existingOrder = OrderRepository::findByNumber($lockedOrderNum);
+                if ($existingOrder && in_array($existingOrder['payment_status'] ?? '', ['pending', 'paid'], true)) {
+                    return [
+                        'ok'                => true,
+                        'order_number'      => $lockedOrderNum,
+                        'order_id'          => $existingOrder['id'] ?? null,
+                        'total_cents'       => (int)($existingOrder['total_cents'] ?? 0),
+                        'status'            => $existingOrder['status'] ?? 'pending',
+                        'redirect_url'      => $recentLock['redirect_url'] ?? null,
+                        'awaiting_approval' => $recentLock['awaiting_approval'] ?? false,
+                        'message'           => $recentLock['message'] ?? null,
+                        'transaction_id'    => $recentLock['transaction_id'] ?? null,
+                    ];
+                }
+            }
+        }
+
         $cartSummary = CartService::summary();
         $items = $cartSummary['items'];
 
@@ -29,7 +65,6 @@ final class CheckoutService
             ];
         }
 
-        $session = Session::instance();
         $userId = $session->userId();
 
         $shippingAddress = [
@@ -91,6 +126,20 @@ final class CheckoutService
                 return ['ok' => false, 'error' => $gwRes['error'] ?? 'Could not initialize payment with official gateway.'];
             }
 
+            $lockPayload = [
+                'email'             => $incomingEmail,
+                'time'              => time(),
+                'order_number'      => $orderNumber,
+                'redirect_url'      => $gwRes['redirect_url'] ?? null,
+                'awaiting_approval' => $gwRes['awaiting_approval'] ?? false,
+                'message'           => $gwRes['message'] ?? null,
+                'transaction_id'    => $gwRes['transaction_id'] ?? null,
+            ];
+            $session->set('recent_checkout_lock', $lockPayload);
+            if ($incomingEmail !== '') {
+                Cache::set($cacheLockKey, $lockPayload, 30);
+            }
+
             return [
                 'ok'                => true,
                 'order_number'      => $orderNumber,
@@ -105,6 +154,16 @@ final class CheckoutService
         }
 
         // For Cash on Delivery (COD)
+        $codLock = [
+            'email'        => $incomingEmail,
+            'time'         => time(),
+            'order_number' => $orderNumber,
+            'redirect_url' => null,
+        ];
+        $session->set('recent_checkout_lock', $codLock);
+        if ($incomingEmail !== '') {
+            Cache::set($cacheLockKey, $codLock, 30);
+        }
         PaymentService::recordTransaction(
             $orderNumber,
             'cod',

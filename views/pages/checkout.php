@@ -640,6 +640,33 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               r.addEventListener('change', updatePanes);
             });
 
+            // Prevent duplicate submissions and rapid double-clicking
+            var checkoutForm = document.querySelector('form[action*="/checkout"]');
+            var submitBtn = document.getElementById('checkout-submit-btn');
+            var isSubmitting = false;
+
+            if (checkoutForm && submitBtn) {
+              checkoutForm.addEventListener('submit', function(e) {
+                if (isSubmitting) {
+                  e.preventDefault();
+                  return false;
+                }
+                isSubmitting = true;
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.75';
+                submitBtn.style.cursor = 'wait';
+                var selected = document.querySelector('input[name="payment_method"]:checked');
+                var val = selected ? selected.value : 'cod';
+                if (btnText) {
+                  if (val === 'card') {
+                    btnText.textContent = 'Securing Session & Redirecting to Safepay...';
+                  } else {
+                    btnText.textContent = 'Processing Order...';
+                  }
+                }
+              });
+            }
+
             // Initial call to set initial button label and pane
             updatePanes();
           });

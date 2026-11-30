@@ -5,6 +5,7 @@ namespace App\Services;
 
 use App\Core\Env;
 use App\Core\Logger;
+use App\Core\Session;
 use App\Repositories\OrderRepository;
 use App\Repositories\SettingsRepository;
 use App\Supabase\Client;
@@ -449,8 +450,10 @@ final class PaymentService
             $appUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
         }
 
-        $successUrl = "{$appUrl}/payment/callback/safepay";
-        $cancelUrl = "{$appUrl}/payment/cancel/safepay?order=" . urlencode($orderNumber);
+        // Pass order_id in query string so server-side callback can always identify order
+        // even if browser cross-site SameSite=Lax policy strips session cookie on POST
+        $successUrl = "{$appUrl}/payment/callback/safepay?order_id=" . urlencode($orderNumber) . "&order=" . urlencode($orderNumber);
+        $cancelUrl = "{$appUrl}/payment/cancel/safepay?order_id=" . urlencode($orderNumber) . "&order=" . urlencode($orderNumber);
 
         // 1. Get payment tracker token from Safepay API
         $tokenRes = $safepay->payments->getToken([
@@ -470,6 +473,13 @@ final class PaymentService
                     'success_url' => $successUrl,
                     'cancel_url'  => $cancelUrl,
                 ]);
+
+                // Attach tracker to Supabase order and local cache
+                OrderRepository::attachTracker($orderNumber, $mockToken);
+                $session = Session::instance();
+                $session->set('safepay_pending_order', $orderNumber);
+                $session->set('safepay_pending_tracker', $mockToken);
+                $session->set('last_order', $orderNumber);
 
                 self::recordTransaction(
                     $orderNumber,
@@ -498,7 +508,14 @@ final class PaymentService
 
         $tracker = (string)$tokenRes['token'];
 
-        // 2. Create hosted checkout redirection link
+        // 2. Attach tracker to Supabase order and session immediately upon creation
+        OrderRepository::attachTracker($orderNumber, $tracker);
+        $session = Session::instance();
+        $session->set('safepay_pending_order', $orderNumber);
+        $session->set('safepay_pending_tracker', $tracker);
+        $session->set('last_order', $orderNumber);
+
+        // 3. Create hosted checkout redirection link
         $link = $safepay->checkout->create([
             'token'       => $tracker,
             'order_id'    => $orderNumber,

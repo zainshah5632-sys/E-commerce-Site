@@ -858,47 +858,48 @@ $freeThresholdMajor = isset($settings['free_shipping_threshold_cents'])
             </div>
           </section>
 
-          <!-- Card: Card Payment Gateway (Stripe) -->
-          <section class="settings-card" aria-labelledby="heading-stripe">
+          <!-- Card: Card Payment Gateway (Safepay) -->
+          <section class="settings-card" aria-labelledby="heading-safepay">
             <div class="settings-card__header">
               <div>
-                <h2 id="heading-stripe" class="settings-card__title">Visa &amp; Mastercard Payment Gateway</h2>
-                <p class="settings-card__desc">Official PCI-DSS compliant card processing via Stripe hosted checkout.</p>
+                <h2 id="heading-safepay" class="settings-card__title">Visa &amp; Mastercard Payment Gateway (Safepay)</h2>
+                <p class="settings-card__desc">Official Safepay Sandbox / Production hosted card checkout in Pakistani Rupees (PKR).</p>
               </div>
             </div>
 
             <div class="settings-card__body">
               <div class="settings-grid-2">
                 <div class="settings-form-group">
-                  <label for="set-stripe-mode" class="settings-form-label">Gateway Mode</label>
-                  <select id="set-stripe-mode" name="stripe_mode" class="settings-form-input">
-                    <option value="test" <?= ($settings['stripe_mode'] ?? 'test') === 'test' ? 'selected' : '' ?>>Test / Sandbox (Mock &amp; Safe Test Cards)</option>
-                    <option value="live" <?= ($settings['stripe_mode'] ?? '') === 'live' ? 'selected' : '' ?>>Live / Production (Real Card Processing)</option>
+                  <label for="set-safepay-mode" class="settings-form-label">Gateway Mode</label>
+                  <select id="set-safepay-mode" name="safepay_env" class="settings-form-input">
+                    <option value="sandbox" <?= ($settings['safepay_env'] ?? 'sandbox') === 'sandbox' ? 'selected' : '' ?>>Sandbox / Test Mode (sandbox.api.getsafepay.com)</option>
+                    <option value="production" <?= ($settings['safepay_env'] ?? '') === 'production' ? 'selected' : '' ?>>Production / Live (api.getsafepay.com)</option>
                   </select>
                 </div>
                 <div class="settings-form-group">
-                  <label for="set-stripe-pub" class="settings-form-label">Stripe Publishable Key</label>
-                  <input type="text" id="set-stripe-pub" name="stripe_publishable_key" class="settings-form-input font-mono text-xs" placeholder="pk_test_..." value="<?= ea($settings['stripe_publishable_key'] ?? '') ?>">
+                  <label for="set-safepay-pub" class="settings-form-label">Safepay Public Key (Client API Key)</label>
+                  <input type="text" id="set-safepay-pub" name="safepay_public_key" class="settings-form-input font-mono text-xs" placeholder="sec_..." value="<?= ea($settings['safepay_public_key'] ?? \App\Core\Env::get('SAFEPAY_PUBLIC_KEY', '')) ?>">
                 </div>
               </div>
 
               <div class="settings-grid-2 mt-3">
                 <div class="settings-form-group">
-                  <label for="set-stripe-sec" class="settings-form-label">Stripe Secret Key</label>
-                  <input type="password" id="set-stripe-sec" name="stripe_secret_key" class="settings-form-input font-mono text-xs" placeholder="sk_test_..." value="<?= ea($settings['stripe_secret_key'] ?? '') ?>">
+                  <label for="set-safepay-sec" class="settings-form-label">Safepay Secret Key (v1Secret)</label>
+                  <input type="password" id="set-safepay-sec" name="safepay_secret_key" class="settings-form-input font-mono text-xs" placeholder="v1_secret_..." value="<?= ea($settings['safepay_secret_key'] ?? \App\Core\Env::get('SAFEPAY_SECRET_KEY', '')) ?>">
                 </div>
                 <div class="settings-form-group">
-                  <label for="set-stripe-wh" class="settings-form-label">Stripe Webhook Signing Secret</label>
-                  <input type="password" id="set-stripe-wh" name="stripe_webhook_secret" class="settings-form-input font-mono text-xs" placeholder="whsec_..." value="<?= ea($settings['stripe_webhook_secret'] ?? '') ?>">
+                  <label for="set-safepay-wh" class="settings-form-label">Safepay Webhook Secret</label>
+                  <input type="password" id="set-safepay-wh" name="safepay_webhook_secret" class="settings-form-input font-mono text-xs" placeholder="wh_..." value="<?= ea($settings['safepay_webhook_secret'] ?? \App\Core\Env::get('SAFEPAY_WEBHOOK_SECRET', '')) ?>">
                 </div>
               </div>
 
               <div class="settings-callout settings-callout--brand mt-4">
                 <div class="settings-callout__icon"><?= icon('shield', 16) ?></div>
                 <div class="settings-callout__content">
-                  <strong class="settings-callout__title">Webhook Endpoint URL:</strong>
-                  <span class="settings-callout__desc">
-                    Register in your Stripe Dashboard &rarr; Webhooks: <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700"><?= ea(\App\Core\Env::get('APP_URL', 'https://glass-cart.onrender.com')) ?>/webhook/stripe</code>
+                  <strong class="settings-callout__title">Safepay Callback &amp; Webhook URLs:</strong>
+                  <span class="settings-callout__desc" style="display:block; margin-top:4px;">
+                    Return Callback: <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700"><?= ea(\App\Core\Env::get('APP_URL', 'https://glass-cart.onrender.com')) ?>/payment/callback/safepay</code><br>
+                    Webhook Endpoint: <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700"><?= ea(\App\Core\Env::get('APP_URL', 'https://glass-cart.onrender.com')) ?>/webhook/safepay</code>
                   </span>
                 </div>
               </div>

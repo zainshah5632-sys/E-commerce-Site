@@ -228,9 +228,88 @@ assertCheck("Order success page displays 'Safepay Sandbox (Test Mode)'", str_con
 assertCheck("Order success page displays 'Payment Verified & Confirmed'", str_contains($successPage['body'], 'Payment Verified &amp; Confirmed') || str_contains($successPage['body'], 'Payment Verified & Confirmed'));
 
 // -----------------------------------------------------------------
-// 7. Test Cancelled Payment Callback
+// 7. Testing Strict Verification: Rejection of Unverified Payments
 // -----------------------------------------------------------------
-echo "\n--- 7. Testing Cancelled Payment Handling ---\n";
+echo "\n--- 7. Testing Strict Verification: Reject Unverified Payments ---\n";
+// Create a separate test order
+$unverifiedTracker = 'track_fake_' . bin2hex(random_bytes(10));
+$unverifiedOrderNum = 'ORD-UNVERIFIED-' . random_int(10000, 99999);
+OrderRepository::attachTracker($unverifiedOrderNum, $unverifiedTracker);
+
+// Simulate an invalid/forged signature callback
+$fakeSig = 'invalid_tampered_signature_12345';
+$unverifiedCallback = httpReq('GET', "{$baseUrl}/payment/callback/safepay?tracker=" . urlencode($unverifiedTracker) . "&sig=" . urlencode($fakeSig) . "&order_id=" . urlencode($unverifiedOrderNum), null, $callbackCookie);
+
+assertCheck("Unverified callback returns HTTP 302 redirect", $unverifiedCallback['status'] === 302);
+assertCheck("Unverified callback redirects to /checkout (rejected)", str_contains($unverifiedCallback['location'], '/checkout'));
+$unverifiedOrderCheck = OrderRepository::findByNumber($unverifiedOrderNum);
+assertCheck("Unverified order is NOT marked as paid", ($unverifiedOrderCheck['payment_status'] ?? '') !== 'paid');
+
+// -----------------------------------------------------------------
+// 8. Testing Cross-Site POST Return & Tracker Lookup (No Cookies)
+// -----------------------------------------------------------------
+echo "\n--- 8. Testing Cross-Site POST Return & Tracker Lookup (No Cookies) ---\n";
+// Make a POST callback without ANY session cookies (simulating cross-site SameSite=Lax cookie drop)
+$crossSiteTracker = $placedTracker;
+$crossSiteSig = hash_hmac('sha256', $crossSiteTracker, $v1Secret);
+
+$crossSitePost = httpReq('POST', "{$baseUrl}/payment/callback/safepay?order_id=" . urlencode($placedOrderNumber), [
+    'tracker' => $crossSiteTracker,
+    'sig'     => $crossSiteSig,
+], null); // NO COOKIE SENT
+
+assertCheck("Cross-site POST without cookies returns HTTP 302 redirect", $crossSitePost['status'] === 302);
+assertCheck("Cross-site POST successfully redirects to /order/success", str_contains($crossSitePost['location'], "/order/success/{$placedOrderNumber}"));
+
+// -----------------------------------------------------------------
+// 9. Testing Prevention of Duplicate Orders
+// -----------------------------------------------------------------
+echo "\n--- 9. Testing Duplicate Order Prevention ---\n";
+// Add item to cart for duplicate test
+$shopDup = httpReq('GET', "{$baseUrl}/shop");
+preg_match('/value="([0-9a-f\-]{36})"/', $shopDup['body'], $mProdDup);
+$prodIdDup = $mProdDup[1] ?? $prodId;
+
+$addDup = httpReq('POST', "{$baseUrl}/cart/add", [
+    '_csrf'      => $shopDup['csrf'],
+    'product_id' => $prodIdDup,
+    'quantity'   => 1,
+], $shopDup['cookies']);
+
+$dupCookie = !empty($addDup['cookies']) ? $addDup['cookies'] : $shopDup['cookies'];
+$checkoutDup = httpReq('GET', "{$baseUrl}/checkout", null, $dupCookie);
+
+$orderPayload = [
+    '_csrf'          => $checkoutDup['csrf'],
+    'customer_name'  => 'Duplicate Tester',
+    'email'          => 'duplicate_tester@example.com',
+    'phone'          => '03009876543',
+    'country_code'   => '+92',
+    'address_line_1' => '99 Anti-Dup Avenue',
+    'city'           => 'Bhalwal',
+    'state'          => 'Punjab',
+    'postal_code'    => '40410',
+    'country'        => 'PK',
+    'payment_method' => 'card',
+];
+
+// First submission
+$sub1 = httpReq('POST', "{$baseUrl}/checkout", $orderPayload, $dupCookie);
+preg_match('/order_id=([A-Z0-9\-]+)/', $sub1['location'], $mOrd1);
+$ordNum1 = $mOrd1[1] ?? 'ORDER1';
+
+// Rapid second submission (same payload, same session within 20s)
+$sub2 = httpReq('POST', "{$baseUrl}/checkout", $orderPayload, $dupCookie);
+preg_match('/order_id=([A-Z0-9\-]+)/', $sub2['location'], $mOrd2);
+$ordNum2 = $mOrd2[1] ?? 'ORDER2';
+
+assertCheck("First submission generates valid order ({$ordNum1})", !empty($ordNum1) && $ordNum1 !== 'ORDER1');
+assertCheck("Rapid second submission reuses existing order instead of duplicating", $ordNum1 === $ordNum2);
+
+// -----------------------------------------------------------------
+// 10. Test Cancelled Payment Callback
+// -----------------------------------------------------------------
+echo "\n--- 10. Testing Cancelled Payment Handling ---\n";
 // Create another order for cancellation testing
 $cancelOrderNum = 'GC-CANCEL-' . random_int(10000, 99999);
 OrderRepository::updatePayment($placedOrderNumber, 'failed', 'Testing cancel');
@@ -240,9 +319,9 @@ assertCheck("Cancel callback returns HTTP 302 redirect", $cancelReq['status'] ==
 assertCheck("Cancel callback redirects back to /checkout", str_contains($cancelReq['location'], '/checkout'));
 
 // -----------------------------------------------------------------
-// 8. Test Webhook Verification & Processing
+// 11. Test Webhook Verification & Processing
 // -----------------------------------------------------------------
-echo "\n--- 8. Testing Safepay Webhook (IPN) Processing ---\n";
+echo "\n--- 11. Testing Safepay Webhook (IPN) Processing ---\n";
 $whPayload = json_encode([
     'event' => 'payment.completed',
     'data'  => [
@@ -271,9 +350,9 @@ assertCheck("Safepay webhook returns HTTP 200", $whStatus === 200);
 assertCheck("Webhook acknowledges received payload", str_contains($rawWh, 'received'));
 
 // -----------------------------------------------------------------
-// 9. Regression Check: Forgot Password & Direct Authentication
+// 12. Regression Check: Forgot Password & Direct Authentication
 // -----------------------------------------------------------------
-echo "\n--- 9. Regression Check: Forgot Password & Auth Intact ---\n";
+echo "\n--- 12. Regression Check: Forgot Password & Auth Intact ---\n";
 $forgot = httpReq('GET', "{$baseUrl}/forgot-password");
 assertCheck("Forgot password page accessible (HTTP 200)", $forgot['status'] === 200);
 assertCheck("Forgot password form has CSRF", !empty($forgot['csrf']));

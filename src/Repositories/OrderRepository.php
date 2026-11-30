@@ -146,6 +146,13 @@ final class OrderRepository
             if (empty($order['payment_receipt_url']) && !empty($meta['receipt_url'])) {
                 $order['payment_receipt_url'] = $meta['receipt_url'];
             }
+            if (!empty($meta['tracker'])) {
+                $order['transaction_id'] = $meta['tracker'];
+            }
+        }
+
+        if (!empty($order['notes']) && str_contains($order['notes'], '[Payment: Card]')) {
+            $order['payment_method'] = 'card';
         }
 
         // Fetch order items
@@ -156,6 +163,93 @@ final class OrderRepository
 
         $order['items'] = ($itemsRes->ok && is_array($itemsRes->data)) ? $itemsRes->data : [];
         return $order;
+    }
+
+    /**
+     * Attaches a payment tracker token to an order in Supabase and cache.
+     */
+    public static function attachTracker(string $orderNumber, string $tracker): bool
+    {
+        $cleanTracker = trim($tracker);
+        if ($cleanTracker === '') {
+            return false;
+        }
+
+        $order = self::findByNumber($orderNumber);
+        if (!$order) {
+            return false;
+        }
+
+        $client = new Client();
+        $notes = trim((string)($order['notes'] ?? ''));
+        $trackerTag = "[Tracker: {$cleanTracker}]";
+        if (!str_contains($notes, $cleanTracker)) {
+            $notes = ($notes !== '') ? ($notes . "\n" . $trackerTag) : $trackerTag;
+        }
+
+        $addr = is_array($order['shipping_address'] ?? null) ? $order['shipping_address'] : [];
+        if (!isset($addr['payment_meta']) || !is_array($addr['payment_meta'])) {
+            $addr['payment_meta'] = [];
+        }
+        $addr['payment_meta']['tracker'] = $cleanTracker;
+        $addr['payment_meta']['actual_method'] = 'card';
+
+        $payload = [
+            'notes'            => $notes,
+            'shipping_address' => $addr,
+            'updated_at'       => date('c'),
+        ];
+
+        $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], $payload);
+
+        Cache::set('safepay_tracker_' . $cleanTracker, $orderNumber, 86400);
+        $local = Cache::remember('local_order_' . $orderNumber, 3600, static fn() => null);
+        if (is_array($local)) {
+            $local['notes'] = $notes;
+            $local['shipping_address'] = $addr;
+            Cache::set('local_order_' . $orderNumber, $local, 3600);
+        }
+
+        return $res->ok;
+    }
+
+    /**
+     * Finds an order by its Safepay payment tracker token.
+     */
+    public static function findByTracker(string $tracker): ?array
+    {
+        $cleanTracker = trim($tracker);
+        if ($cleanTracker === '') {
+            return null;
+        }
+
+        // 1. Check local cache
+        $cachedNum = Cache::remember('safepay_tracker_' . $cleanTracker, 86400, static fn() => null);
+        if (is_string($cachedNum) && $cachedNum !== '') {
+            $order = self::findByNumber($cachedNum);
+            if ($order) {
+                return $order;
+            }
+        }
+
+        // 2. Query Supabase orders table by notes containing tracker token
+        $client = new Client();
+        $res = $client->get('orders', [
+            'notes'  => 'ilike.*' . $cleanTracker . '*',
+            'select' => 'id,order_number,user_id,email,customer_name,phone,shipping_address,payment_method,payment_status,status,subtotal_cents,shipping_cents,total_cents,notes,created_at,updated_at',
+            'limit'  => '1',
+        ]);
+
+        if ($res->ok && is_array($res->data) && !empty($res->data[0])) {
+            $order = $res->data[0];
+            $orderNum = (string)($order['order_number'] ?? '');
+            if ($orderNum !== '') {
+                Cache::set('safepay_tracker_' . $cleanTracker, $orderNum, 86400);
+                return self::findByNumber($orderNum);
+            }
+        }
+
+        return null;
     }
 
     public static function listByUser(string $userId, int $page = 1, int $perPage = 10): array
@@ -184,7 +278,7 @@ final class OrderRepository
     {
         $client = new Client();
         $query = [
-            'select' => 'id,order_number,customer_name,email,phone,status,payment_status,payment_method,total_cents,created_at',
+            'select' => 'id,order_number,customer_name,email,phone,status,payment_status,payment_method,total_cents,notes,created_at',
             'order'  => 'created_at.desc',
             'limit'  => (string)$perPage,
             'offset' => (string)(($page - 1) * $perPage),
@@ -199,7 +293,11 @@ final class OrderRepository
         }
 
         if (!empty($filters['payment_method'])) {
-            $query['payment_method'] = 'eq.' . $filters['payment_method'];
+            if ($filters['payment_method'] === 'card') {
+                $query['or'] = "(payment_method.eq.card,notes.ilike.*[Payment: Card]*)";
+            } else {
+                $query['payment_method'] = 'eq.' . $filters['payment_method'];
+            }
         }
 
         if (!empty($filters['q'])) {
@@ -212,6 +310,12 @@ final class OrderRepository
 
         $res = $client->get('orders', $query, ['count' => true]);
         $orders = ($res->ok && is_array($res->data)) ? $res->data : [];
+        foreach ($orders as &$ord) {
+            if (isset($ord['notes']) && str_contains($ord['notes'], '[Payment: Card]')) {
+                $ord['payment_method'] = 'card';
+            }
+        }
+        unset($ord);
         $total = $res->count ?? count($orders);
 
         return [
