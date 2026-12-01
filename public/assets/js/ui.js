@@ -19,6 +19,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const openButtons = document.querySelectorAll('[data-action="open-cart"]');
   const closeButtons = document.querySelectorAll('[data-action="close-cart"]');
 
+  function syncFloatingWidgets(drawerOpen) {
+    const selectors = '[class*="elfsight"], [id*="elfsight"], [class*="eapps"]';
+    document.querySelectorAll(selectors).forEach(el => {
+      el.classList.toggle('gc-chatbot-suppressed', drawerOpen);
+      if (drawerOpen) {
+        el.setAttribute('aria-hidden', 'true');
+      } else {
+        el.removeAttribute('aria-hidden');
+      }
+    });
+  }
+
   function updateBodyDrawerState() {
     const hasAnyOpen = document.querySelector('.drawer.is-open') !== null;
     if (hasAnyOpen) {
@@ -26,6 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       document.body.classList.remove('has-drawer-open');
     }
+    syncFloatingWidgets(hasAnyOpen);
   }
 
   function openDrawer() {
@@ -130,8 +143,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const openFilterButtons = document.querySelectorAll('[data-action="open-shop-filters"]');
   const closeFilterButtons = document.querySelectorAll('[data-action="close-shop-filters"]');
 
+  if (shopFilterDrawer) {
+    shopFilterDrawer.setAttribute('inert', '');
+  }
+
   function openShopFilters() {
     if (shopFilterDrawer && shopFilterBackdrop) {
+      shopFilterDrawer.removeAttribute('inert');
       shopFilterDrawer.classList.add('is-open');
       shopFilterBackdrop.classList.add('is-open');
       shopFilterDrawer.setAttribute('aria-hidden', 'false');
@@ -148,9 +166,12 @@ document.addEventListener('DOMContentLoaded', () => {
       shopFilterDrawer.classList.remove('is-open');
       shopFilterBackdrop.classList.remove('is-open');
       shopFilterDrawer.setAttribute('aria-hidden', 'true');
+      shopFilterDrawer.setAttribute('inert', '');
       document.body.style.overflow = '';
       updateBodyDrawerState();
       openFilterButtons.forEach(btn => btn.setAttribute('aria-expanded', 'false'));
+      const primaryTrigger = document.querySelector('[data-action="open-shop-filters"]');
+      if (primaryTrigger) primaryTrigger.focus();
     }
   }
 

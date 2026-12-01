@@ -13,6 +13,11 @@ html {
   overflow-x: hidden;
   width: 100%;
   max-width: 100vw;
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 html[data-font-scale="sm"] { font-size: 14px; }

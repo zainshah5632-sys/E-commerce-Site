@@ -35,6 +35,9 @@
 
   /* Light Theme Surfaces — Warm Beige, Walnut & Cream */
   --bg-base: #fbf9f5;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #f5f0e8;
+  --bg-surface-border: #dfd6ca;
   --aurora-1: rgba(147, 88, 42, 0.18);
   --aurora-2: rgba(197, 155, 39, 0.15);
   --aurora-3: rgba(188, 128, 73, 0.16);
@@ -117,6 +120,9 @@
 [data-theme="dark"] {
   /* Dark Theme Surfaces — Deep Warm Charcoal & Espresso */
   --bg-base: #131211;
+  --bg-surface: #1b1815;
+  --bg-surface-alt: #25211d;
+  --bg-surface-border: #3a342d;
   --aurora-1: rgba(147, 88, 42, 0.24);
   --aurora-2: rgba(197, 155, 39, 0.16);
   --aurora-3: rgba(116, 63, 23, 0.18);

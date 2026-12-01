@@ -328,9 +328,6 @@ $currentSortLabel = $sortLabels[$sort] ?? 'Newest Arrivals';
   </div>
 
   <form action="<?= url('/shop') ?>" method="GET" id="mobile-filter-form" class="shop-filter-drawer__form">
-    <!-- Preserved Sort -->
-    <input type="hidden" name="sort" value="<?= ea($sort) ?>">
-
     <div class="drawer__body shop-filter-drawer__body">
       <!-- Search Input -->
       <div class="filter-group">
