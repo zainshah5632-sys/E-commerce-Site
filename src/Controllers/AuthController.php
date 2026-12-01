@@ -29,6 +29,10 @@ final class AuthController
         if ($request->query('error') === 'blocked' && empty($errors['login'])) {
             $errors['login'] = 'Your account has been suspended by an administrator. Please contact support.';
         }
+        $oauthError = trim((string)$request->query('oauth_error', ''));
+        if ($oauthError !== '' && empty($errors['login'])) {
+            $errors['login'] = mb_substr($oauthError, 0, 200);
+        }
 
         return Response::html(View::render('pages/login', [
             'title'   => 'Sign In | GlassCart',
@@ -549,9 +553,13 @@ final class AuthController
                 }
 
                 if ($userData && !empty($userData['id'])) {
-                    $this->establishOAuthSession($userData);
-                    $session->flash('success', 'Social authentication connected successfully.');
-                    return Response::redirect('/account');
+                    $sessionRes = $this->establishOAuthSession($userData);
+                    if (!$sessionRes['ok']) {
+                        $session->flash('error', $sessionRes['error'] ?? 'Your account has been suspended.');
+                        return Response::redirect('/login');
+                    }
+                    $session->flash('success', 'Signed in with Google successfully.');
+                    return Response::redirect('/');
                 }
             }
 
@@ -560,7 +568,8 @@ final class AuthController
         }
 
         // 3. Client-side hash fragment receiver (for implicit OAuth flow: #access_token=...)
-        $html = <<<'HTML'
+        $csrfJson = json_encode($session->csrfToken(), JSON_UNESCAPED_SLASHES) ?: '""';
+        $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -615,28 +624,35 @@ final class AuthController
       var params = new URLSearchParams(hash);
       var token = params.get('access_token');
       var err = params.get('error_description') || params.get('error');
+      var csrfToken = {$csrfJson};
 
       if (token) {
         fetch('/auth/oauth/session', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ access_token: token })
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-Token': csrfToken
+          },
+          body: JSON.stringify({ access_token: token, _csrf: csrfToken })
         })
         .then(function(res) { return res.json(); })
         .then(function(data) {
           if (data && data.ok) {
-            window.location.replace(data.redirect || '/account');
+            window.location.replace(data.redirect || '/');
           } else {
-            window.location.replace('/login');
+            var msg = (data && data.error) ? data.error : 'Unable to verify Google sign-in.';
+            window.location.replace('/login?oauth_error=' + encodeURIComponent(msg));
           }
         })
         .catch(function() {
-          window.location.replace('/login');
+          window.location.replace('/login?oauth_error=' + encodeURIComponent('Unable to complete Google sign-in. Please try again.'));
         });
       } else if (err) {
-        window.location.replace('/login');
+        window.location.replace('/login?oauth_error=' + encodeURIComponent(err));
       } else {
-        window.location.replace('/login');
+        window.location.replace('/login?oauth_error=' + encodeURIComponent('Google sign-in was cancelled or incomplete.'));
       }
     })();
   </script>
@@ -649,7 +665,7 @@ HTML;
 
     public function oauthSession(Request $request): Response
     {
-        $accessToken = (string)$request->input('access_token', '');
+        $accessToken = trim((string)$request->input('access_token', ''));
         if ($accessToken === '') {
             return Response::json(['ok' => false, 'error' => 'Missing access token.'], 400);
         }
@@ -659,13 +675,21 @@ HTML;
             return Response::json(['ok' => false, 'error' => 'Invalid or expired session token.'], 401);
         }
 
-        $this->establishOAuthSession($res['user']);
-        Session::instance()->flash('success', 'Social authentication connected successfully.');
+        $sessionRes = $this->establishOAuthSession($res['user']);
+        if (!$sessionRes['ok']) {
+            return Response::json(['ok' => false, 'error' => $sessionRes['error'] ?? 'Account is suspended.'], 403);
+        }
 
-        return Response::json(['ok' => true, 'redirect' => '/account']);
+        $userName = trim((string)($sessionRes['name'] ?? ''));
+        Session::instance()->flash('success', $userName !== '' ? "Welcome, {$userName}!" : 'Signed in with Google successfully.');
+
+        return Response::json(['ok' => true, 'redirect' => '/']);
     }
 
-    private function establishOAuthSession(array $user): void
+    /**
+     * @return array{ok: bool, name?: string, error?: string}
+     */
+    private function establishOAuthSession(array $user): array
     {
         $uid = (string)$user['id'];
         $email = strtolower(trim((string)($user['email'] ?? '')));
@@ -675,19 +699,36 @@ HTML;
         // Check or upsert profile
         $profile = ProfileRepository::find($uid);
         if ($profile === null) {
+            $finalName = $fullName !== '' ? $fullName : 'Customer';
             ProfileRepository::upsert($uid, [
                 'email'     => $email,
-                'full_name' => $fullName !== '' ? $fullName : 'Customer',
+                'full_name' => $finalName,
                 'role'      => 'customer',
             ]);
             $role = 'customer';
-            $finalName = $fullName !== '' ? $fullName : 'Customer';
         } else {
             $role = (string)($profile['role'] ?? 'customer');
             $finalName = (string)($profile['full_name'] ?? ($fullName !== '' ? $fullName : 'Customer'));
         }
 
-        Session::instance()->setAuth($uid, $email, $finalName, $role);
+        $access = $this->auth->getUserAccessState($uid, $role);
+        if (!empty($access['blocked'])) {
+            return [
+                'ok'    => false,
+                'error' => 'Your account has been suspended by an administrator. Please contact support.',
+            ];
+        }
+
+        Session::instance()->setAuth(
+            $uid,
+            $email,
+            $finalName,
+            $role,
+            $access['staff_role'] ?? null,
+            $access['permissions'] ?? null
+        );
+
+        return ['ok' => true, 'name' => $finalName];
     }
 
     public function sanitizeNext(?string $next): string

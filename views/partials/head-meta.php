@@ -56,12 +56,20 @@ $canonical = $canonicalUrl ?? url(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_
         return;
       }
       // 2. Supabase recovery error (e.g. otp_expired, access_denied) landing on homepage
-      if (h.indexOf('otp_expired') !== -1 || (h.indexOf('error=') !== -1 && (h.indexOf('recovery') !== -1 || h.indexOf('Email') !== -1 || h.indexOf('token') !== -1 || h.indexOf('expired') !== -1))) {
+      var hasRecoveryErrHash = (h.indexOf('error=') !== -1 && (h.indexOf('recovery') !== -1 || h.indexOf('Email') !== -1 || h.indexOf('token') !== -1 || h.indexOf('expired') !== -1));
+      var hasRecoveryErrQuery = (s.indexOf('oauth_error=') === -1 && (s.indexOf('?error=') !== -1 || s.indexOf('&error=') !== -1) && (s.indexOf('recovery') !== -1 || s.indexOf('expired') !== -1));
+      if (h.indexOf('otp_expired') !== -1 || hasRecoveryErrHash) {
         window.location.replace('/reset-password' + s + h);
         return;
       }
-      if (s.indexOf('otp_expired') !== -1 || (s.indexOf('error=') !== -1 && (s.indexOf('recovery') !== -1 || s.indexOf('expired') !== -1))) {
+      if (s.indexOf('otp_expired') !== -1 || hasRecoveryErrQuery) {
         window.location.replace('/reset-password' + s + h);
+        return;
+      }
+    }
+    if (p !== '/auth/oauth/callback' && p !== '/reset-password') {
+      if (h.indexOf('access_token=') !== -1 && h.indexOf('type=recovery') === -1 && (h.indexOf('provider_token=') !== -1 || h.indexOf('token_type=') !== -1 || h.indexOf('refresh_token=') !== -1)) {
+        window.location.replace('/auth/oauth/callback' + s + h);
         return;
       }
     }

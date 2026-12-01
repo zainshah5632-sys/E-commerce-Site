@@ -96,7 +96,7 @@ $router->post('/reset-password', [AuthController::class, 'updatePassword'], ['cs
 
 // Social OAuth routes
 $router->get('/auth/oauth/callback', [AuthController::class, 'oauthCallback']);
-$router->post('/auth/oauth/session', [AuthController::class, 'oauthSession']);
+$router->post('/auth/oauth/session', [AuthController::class, 'oauthSession'], ['csrf']);
 $router->get('/auth/oauth/{provider}', [AuthController::class, 'oauth']);
 
 // Customer account routes
