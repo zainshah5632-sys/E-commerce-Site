@@ -51,15 +51,16 @@ $paymentStatusBadgeClass = match($paymentStatus) {
   <!-- Header -->
   <div class="admin-header-row">
     <div>
-      <div style="display: flex; align-items: center; gap: var(--s-3);">
+      <div style="display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3);">
         <h1 class="admin-title">Order <?= e($order['order_number'] ?? '') ?></h1>
         <span class="order-status-pill <?= $statusClass ?>" style="padding: 4px 12px; font-size: 0.82rem;">
           <span class="pill-dot"></span>
           <span><?= ucfirst(e($status)) ?></span>
         </span>
       </div>
+      <?php $placedTs = !empty($order['created_at']) ? strtotime((string)$order['created_at']) : false; ?>
       <p class="admin-subtitle">
-        Placed on <?= !empty($order['created_at']) ? date('M j, Y &bull; H:i', strtotime($order['created_at'])) : '—' ?>
+        Placed on <?= $placedTs ? e(date('M j, Y', $placedTs)) . ' &bull; ' . e(date('H:i', $placedTs)) : '—' ?>
       </p>
     </div>
     <div class="admin-header-actions">
@@ -168,7 +169,7 @@ $paymentStatusBadgeClass = match($paymentStatus) {
         <p class="card-section-desc">Products reserved and purchased by the customer.</p>
 
         <div class="admin-table-responsive" style="margin-bottom: var(--s-4);">
-          <table class="admin-table">
+          <table class="admin-table admin-table--cards">
             <thead>
               <tr>
                 <th style="width: 60px;">Photo</th>
@@ -181,21 +182,21 @@ $paymentStatusBadgeClass = match($paymentStatus) {
             <tbody>
               <?php foreach ($items as $item): ?>
                 <tr class="admin-table-row">
-                  <td>
+                  <td data-label="Photo">
                     <div class="prod-thumb-box" style="width: 44px; height: 44px;">
                       <img src="<?= e($item['image_url'] ?? asset('assets/img/placeholder.svg')) ?>" alt="<?= ea($item['product_name']) ?>" loading="lazy">
                     </div>
                   </td>
-                  <td>
-                    <div class="font-semibold text-slate-900"><?= e($item['product_name']) ?></div>
+                  <td data-label="Item Details">
+                    <div class="font-semibold text-slate-900" style="overflow-wrap: anywhere;"><?= e($item['product_name']) ?></div>
                   </td>
-                  <td>
+                  <td data-label="Unit Price">
                     <span class="text-sm text-slate-700"><?= money((int)$item['unit_price_cents']) ?></span>
                   </td>
-                  <td style="text-align: center;">
+                  <td data-label="Qty" style="text-align: center;">
                     <span class="admin-tag-badge"><?= (int)$item['quantity'] ?></span>
                   </td>
-                  <td style="text-align: right;">
+                  <td data-label="Line Total" style="text-align: right;">
                     <span class="font-bold text-slate-900"><?= money((int)$item['unit_price_cents'] * (int)$item['quantity']) ?></span>
                   </td>
                 </tr>
@@ -205,7 +206,7 @@ $paymentStatusBadgeClass = match($paymentStatus) {
         </div>
 
         <!-- Financial Summary -->
-        <div style="max-width: 300px; margin-left: auto; border-top: 1px solid var(--line); padding-top: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2);">
+        <div style="width: min(300px, 100%); margin-left: auto; border-top: 1px solid var(--line); padding-top: var(--s-3); display: flex; flex-direction: column; gap: var(--s-2);">
           <div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-2);">
             <span>Subtotal</span>
             <span class="font-semibold"><?= money((int)($order['subtotal_cents'] ?? 0)) ?></span>

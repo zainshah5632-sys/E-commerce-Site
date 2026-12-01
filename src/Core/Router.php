@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Repositories\ProfileRepository;
+use App\Supabase\Auth;
 use RuntimeException;
 
 final class Router
@@ -114,6 +115,14 @@ final class Router
                         $next = $request->path();
                         return Response::redirect('/login?next=' . urlencode($next));
                     }
+                    $authUid = $session->userId();
+                    if ($authUid !== null) {
+                        $authAccess = (new Auth())->getUserAccessState($authUid, $session->userRole());
+                        if (!empty($authAccess['blocked'])) {
+                            $session->clearAuth();
+                            return Response::redirect('/login?error=blocked');
+                        }
+                    }
                     break;
 
                 case 'guest':
@@ -126,13 +135,15 @@ final class Router
                     if (!$session->isAuthenticated()) {
                         return Response::redirect('/admin/login?next=' . urlencode($request->path()));
                     }
-                    // Re-check role from DB per AR §10 with session fallback
+                    // Re-check role & permissions from DB/Auth per AR §10 with session fallback
                     $uid = $session->userId();
                     $isAdmin = false;
+                    $profileRole = $session->userRole();
                     if ($uid !== null) {
                         $profile = ProfileRepository::find($uid);
                         if ($profile !== null) {
-                            $isAdmin = (($profile['role'] ?? '') === 'admin');
+                            $profileRole = (string)($profile['role'] ?? 'customer');
+                            $isAdmin = ($profileRole === 'admin');
                         } elseif ($session->isAdmin()) {
                             // Fallback if database service is temporarily unreachable
                             $isAdmin = true;
@@ -142,6 +153,27 @@ final class Router
                     if (!$isAdmin) {
                         return Response::html(View::render('pages/403', [
                             'title' => '403 Forbidden | Access Denied',
+                        ]), 403);
+                    }
+
+                    $authService = new Auth();
+                    $accessState = $authService->getUserAccessState((string)$uid, 'admin');
+                    if (!empty($accessState['blocked'])) {
+                        $session->clearAuth();
+                        return Response::redirect('/admin/login?error=blocked');
+                    }
+
+                    $staffRole = (string)($accessState['staff_role'] ?? $session->staffRole());
+                    $permissions = is_array($accessState['permissions'] ?? null)
+                        ? $accessState['permissions']
+                        : $session->permissions();
+                    $session->setAccessContext($staffRole, $permissions);
+
+                    $requiredPerm = RolePermissions::requiredPermissionForPath($request->path());
+                    if ($requiredPerm !== null && !$session->hasPermission($requiredPerm)) {
+                        return Response::html(View::render('pages/403', [
+                            'title'   => '403 Forbidden | Insufficient Staff Permissions',
+                            'message' => 'Your staff role (' . RolePermissions::roleLabel($staffRole) . ') does not include "' . (RolePermissions::MODULES[$requiredPerm] ?? $requiredPerm) . '" access permission.',
                         ]), 403);
                     }
                     break;

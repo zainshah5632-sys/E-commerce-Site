@@ -14,10 +14,12 @@ require_once dirname(__DIR__) . '/src/bootstrap.php';
 use App\Controllers\AccountController;
 use App\Controllers\Admin\AdminAuthController;
 use App\Controllers\Admin\CategoryAdminController;
+use App\Controllers\Admin\CustomerAdminController;
 use App\Controllers\Admin\DashboardController;
 use App\Controllers\Admin\OrderAdminController;
 use App\Controllers\Admin\ProductAdminController;
 use App\Controllers\Admin\SettingsAdminController;
+use App\Controllers\Admin\StaffAdminController;
 use App\Controllers\Admin\UserAdminController;
 
 
@@ -136,13 +138,24 @@ $router->post('/admin/orders/{number}/status', [OrderAdminController::class, 'st
 $router->post('/admin/orders/{number}/payment', [OrderAdminController::class, 'payment'], ['admin', 'csrf']);
 $router->post('/admin/orders/{number}/cancel', [OrderAdminController::class, 'cancel'], ['admin', 'csrf']);
 
+$router->get('/admin/customers', [CustomerAdminController::class, 'index'], ['admin']);
+$router->get('/admin/customers/new', [CustomerAdminController::class, 'create'], ['admin']);
+$router->post('/admin/customers', [CustomerAdminController::class, 'store'], ['admin', 'csrf']);
+$router->get('/admin/customers/{id}/edit', [CustomerAdminController::class, 'edit'], ['admin']);
+$router->post('/admin/customers/{id}', [CustomerAdminController::class, 'update'], ['admin', 'csrf']);
+$router->post('/admin/customers/{id}/block', [CustomerAdminController::class, 'toggleBlock'], ['admin', 'csrf']);
+$router->post('/admin/customers/{id}/delete', [CustomerAdminController::class, 'destroy'], ['admin', 'csrf']);
+
+$router->get('/admin/staff', [StaffAdminController::class, 'index'], ['admin']);
+$router->get('/admin/staff/new', [StaffAdminController::class, 'create'], ['admin']);
+$router->post('/admin/staff', [StaffAdminController::class, 'store'], ['admin', 'csrf']);
+$router->get('/admin/staff/{id}/edit', [StaffAdminController::class, 'edit'], ['admin']);
+$router->post('/admin/staff/{id}', [StaffAdminController::class, 'update'], ['admin', 'csrf']);
+$router->post('/admin/staff/{id}/block', [StaffAdminController::class, 'toggleBlock'], ['admin', 'csrf']);
+$router->post('/admin/staff/{id}/role', [StaffAdminController::class, 'updateRole'], ['admin', 'csrf']);
+$router->post('/admin/staff/{id}/delete', [StaffAdminController::class, 'destroy'], ['admin', 'csrf']);
+
 $router->get('/admin/users', [UserAdminController::class, 'index'], ['admin']);
-$router->get('/admin/users/new', [UserAdminController::class, 'create'], ['admin']);
-$router->post('/admin/users', [UserAdminController::class, 'store'], ['admin', 'csrf']);
-$router->get('/admin/users/{id}/edit', [UserAdminController::class, 'edit'], ['admin']);
-$router->post('/admin/users/{id}', [UserAdminController::class, 'update'], ['admin', 'csrf']);
-$router->post('/admin/users/{id}/delete', [UserAdminController::class, 'destroy'], ['admin', 'csrf']);
-$router->post('/admin/users/{id}/role', [UserAdminController::class, 'toggleRole'], ['admin', 'csrf']);
 
 $router->get('/admin/settings', [SettingsAdminController::class, 'index'], ['admin']);
 $router->post('/admin/settings', [SettingsAdminController::class, 'update'], ['admin', 'csrf']);

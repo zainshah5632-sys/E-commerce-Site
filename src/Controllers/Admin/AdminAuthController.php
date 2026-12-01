@@ -34,6 +34,8 @@ final class AdminAuthController
         $errorMsg = null;
         if ($request->query('error') === 'denied') {
             $errorMsg = 'Access Denied: Your account does not have administrator privileges.';
+        } elseif ($request->query('error') === 'blocked') {
+            $errorMsg = 'Account Suspended: This staff account has been blocked by a Super Admin.';
         }
 
         return Response::html(View::render('admin/login', [
@@ -102,12 +104,13 @@ final class AdminAuthController
 
         if (!$res['ok'] || empty($res['user'])) {
             RateLimiter::hit($rateKey, 5, 900);
+            $isBlocked = !empty($res['blocked']);
             return Response::html(View::render('admin/login', [
                 'title'   => 'Admin Portal | GlassCart Control Center',
                 'next'    => $next,
-                'errors'  => ['login' => 'Invalid administrative credentials.'],
+                'errors'  => ['login' => $isBlocked ? ($res['error'] ?? 'This staff account has been blocked.') : 'Invalid administrative credentials.'],
                 'noindex' => true,
-            ], layout: null), 401);
+            ], layout: null), $isBlocked ? 403 : 401);
         }
 
         $user = $res['user'];
@@ -127,10 +130,32 @@ final class AdminAuthController
             ], layout: null), 403);
         }
 
+        $accessState = $this->auth->getUserAccessState($uid, 'admin');
+        if (!empty($accessState['blocked'])) {
+            RateLimiter::hit($rateKey, 5, 900);
+            return Response::html(View::render('admin/login', [
+                'title'   => 'Admin Portal | GlassCart Control Center',
+                'next'    => $next,
+                'errors'  => ['login' => 'Account Suspended: This staff account has been blocked by a Super Admin.'],
+                'noindex' => true,
+            ], layout: null), 403);
+        }
+
         RateLimiter::clear($rateKey);
 
+        $staffRole = (string)($accessState['staff_role'] ?? ($user['staff_role'] ?? 'super_admin'));
+        $permissions = is_array($accessState['permissions'] ?? null)
+            ? $accessState['permissions']
+            : (is_array($user['permissions'] ?? null) ? $user['permissions'] : null);
 
-        $session->setAuth($uid, $user['email'], $user['name'] ?: 'Administrator', 'admin');
+        $session->setAuth(
+            $uid,
+            $user['email'],
+            $user['name'] ?: 'Administrator',
+            'admin',
+            $staffRole,
+            $permissions
+        );
         $session->flash('success', 'Admin session authenticated successfully.');
 
         // Sanitize redirect target

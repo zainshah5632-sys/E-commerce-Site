@@ -3,8 +3,10 @@ declare(strict_types=1);
 
 namespace App\Supabase;
 
+use App\Core\Cache;
 use App\Core\Env;
 use App\Core\Logger;
+use App\Core\RolePermissions;
 use App\Repositories\ProfileRepository;
 
 final class Auth
@@ -200,6 +202,18 @@ final class Auth
             $errorCode = strtolower((string)($data['error_code'] ?? ''));
             $errorMsg = strtolower((string)($data['msg'] ?? ($data['message'] ?? '')));
 
+            if (
+                $errorCode === 'user_banned'
+                || str_contains($rawError, 'banned')
+                || str_contains($errorMsg, 'banned')
+            ) {
+                return [
+                    'ok'      => false,
+                    'blocked' => true,
+                    'error'   => 'Your account has been suspended by an administrator. Please contact support.',
+                ];
+            }
+
             // Auto-confirm legacy or unconfirmed users in Supabase since OTP is disabled
             if ($errorCode === 'email_not_confirmed' || str_contains($rawError, 'email not confirmed') || str_contains($errorMsg, 'email not confirmed')) {
                 $userRecord = $this->getUserByEmail($cleanEmail);
@@ -222,23 +236,37 @@ final class Auth
                     return [
                         'ok'   => true,
                         'user' => [
-                            'uid'   => 'admin-local-0001',
-                            'email' => 'admin@glasscart.local',
-                            'name'  => 'Admin User',
-                            'role'  => 'admin',
+                            'uid'         => 'admin-local-0001',
+                            'email'       => 'admin@glasscart.local',
+                            'name'        => 'Admin User',
+                            'role'        => 'admin',
+                            'staff_role'  => 'super_admin',
+                            'permissions' => RolePermissions::ROLE_DEFAULTS['super_admin'],
                         ],
                     ];
                 }
 
                 $cachedProfile = ProfileRepository::findByEmail($cleanEmail);
                 if ($cachedProfile !== null) {
+                    $cachedUid = (string)$cachedProfile['id'];
+                    $cachedRole = (string)($cachedProfile['role'] ?? 'customer');
+                    $access = $this->getUserAccessState($cachedUid, $cachedRole);
+                    if (!empty($access['blocked'])) {
+                        return [
+                            'ok'      => false,
+                            'blocked' => true,
+                            'error'   => 'Your account has been suspended by an administrator. Please contact support.',
+                        ];
+                    }
                     return [
                         'ok'   => true,
                         'user' => [
-                            'uid'   => (string)$cachedProfile['id'],
-                            'email' => (string)($cachedProfile['email'] ?? $cleanEmail),
-                            'name'  => (string)($cachedProfile['full_name'] ?? 'Customer'),
-                            'role'  => (string)($cachedProfile['role'] ?? 'customer'),
+                            'uid'         => $cachedUid,
+                            'email'       => (string)($cachedProfile['email'] ?? $cleanEmail),
+                            'name'        => (string)($cachedProfile['full_name'] ?? 'Customer'),
+                            'role'        => $cachedRole,
+                            'staff_role'  => $access['staff_role'],
+                            'permissions' => $access['permissions'],
                         ],
                     ];
                 }
@@ -267,16 +295,29 @@ final class Auth
 
         // Fetch user profile from DB to get verified role and full_name
         $profile = ProfileRepository::find($uid);
-        $role = $profile['role'] ?? ($userData['app_metadata']['role'] ?? 'customer');
-        $name = $profile['full_name'] ?? ($userData['user_metadata']['full_name'] ?? '');
+        $role = (string)($profile['role'] ?? ($userData['app_metadata']['role'] ?? 'customer'));
+        $name = (string)($profile['full_name'] ?? ($userData['user_metadata']['full_name'] ?? ''));
+
+        $access = $this->extractAccessFromAuthUser($userData, $role);
+        Cache::set('user_access_' . $uid, $access, 300);
+
+        if (!empty($access['blocked'])) {
+            return [
+                'ok'      => false,
+                'blocked' => true,
+                'error'   => 'Your account has been suspended by an administrator. Please contact support.',
+            ];
+        }
 
         return [
             'ok'   => true,
             'user' => [
-                'uid'   => $uid,
-                'email' => $userEmail,
-                'name'  => (string)$name,
-                'role'  => (string)$role,
+                'uid'         => $uid,
+                'email'       => $userEmail,
+                'name'        => $name,
+                'role'        => $role,
+                'staff_role'  => $access['staff_role'],
+                'permissions' => $access['permissions'],
             ],
         ];
     }
@@ -574,6 +615,204 @@ final class Auth
             return ['ok' => true, 'user' => $res->data];
         }
         return ['ok' => false, 'error' => $res->error ?: 'Invalid access token.'];
+    }
+
+    /**
+     * Admin headers for Supabase Auth Admin API.
+     *
+     * @return array<int, string>
+     */
+    private function adminHeaders(): array
+    {
+        return [
+            'apikey: ' . $this->secretKey,
+            'Authorization: Bearer ' . $this->secretKey,
+            'Content-Type: application/json',
+        ];
+    }
+
+    public function getUserById(string $uid): ?array
+    {
+        $url = "{$this->baseUrl}/auth/v1/admin/users/" . rawurlencode($uid);
+        $res = $this->client->execute('GET', $url, $this->adminHeaders(), null);
+        if ($res->ok && is_array($res->data) && !empty($res->data['id'])) {
+            return $res->data;
+        }
+        return null;
+    }
+
+    /**
+     * Normalizes access state (block status, staff role, module permissions) from a Supabase auth user object.
+     *
+     * @return array{blocked: bool, banned_until: ?string, staff_role: string, permissions: array<int, string>, last_sign_in_at: ?string}
+     */
+    public function extractAccessFromAuthUser(array $user, ?string $profileRole = null): array
+    {
+        $appMeta = is_array($user['app_metadata'] ?? null) ? $user['app_metadata'] : [];
+        $bannedUntil = !empty($user['banned_until']) ? (string)$user['banned_until'] : null;
+        $isBanActive = false;
+        if ($bannedUntil !== null) {
+            $ts = strtotime($bannedUntil);
+            if ($ts !== false && $ts > time()) {
+                $isBanActive = true;
+            }
+        }
+
+        $blocked = !empty($appMeta['blocked']) || $isBanActive;
+        $effectiveProfileRole = $profileRole ?? (string)($appMeta['role'] ?? 'customer');
+        $staffRole = 'customer';
+        $permissions = [];
+
+        if ($effectiveProfileRole === 'admin') {
+            $rawStaffRole = (string)($appMeta['staff_role'] ?? 'super_admin');
+            $staffRole = RolePermissions::isValidStaffRole($rawStaffRole) ? $rawStaffRole : 'super_admin';
+            $rawPerms = isset($appMeta['permissions']) && is_array($appMeta['permissions'])
+                ? $appMeta['permissions']
+                : null;
+            $permissions = RolePermissions::normalizePermissions($staffRole, $rawPerms);
+        }
+
+        return [
+            'blocked'         => $blocked,
+            'banned_until'    => $bannedUntil,
+            'staff_role'      => $staffRole,
+            'permissions'     => $permissions,
+            'last_sign_in_at' => !empty($user['last_sign_in_at']) ? (string)$user['last_sign_in_at'] : null,
+        ];
+    }
+
+    /**
+     * Returns uid => accessState map for all users in Supabase Auth Admin API.
+     *
+     * @return array<string, array{blocked: bool, banned_until: ?string, staff_role: string, permissions: array<int, string>, last_sign_in_at: ?string}>
+     */
+    public function listUsersAccessMap(int $perPage = 1000): array
+    {
+        $map = [];
+        $url = "{$this->baseUrl}/auth/v1/admin/users?page=1&per_page=" . max(50, min(1000, $perPage));
+        $res = $this->client->execute('GET', $url, $this->adminHeaders(), null);
+
+        if ($res->ok && is_array($res->data) && !empty($res->data['users']) && is_array($res->data['users'])) {
+            foreach ($res->data['users'] as $u) {
+                if (!is_array($u) || empty($u['id'])) {
+                    continue;
+                }
+                $uid = (string)$u['id'];
+                $state = $this->extractAccessFromAuthUser($u, null);
+                // Keep exact app_metadata staff_role if set, even when caller resolves role from profile
+                if (isset($u['app_metadata']['staff_role']) && RolePermissions::isValidStaffRole((string)$u['app_metadata']['staff_role'])) {
+                    $state['staff_role'] = (string)$u['app_metadata']['staff_role'];
+                    $rawPerms = isset($u['app_metadata']['permissions']) && is_array($u['app_metadata']['permissions'])
+                        ? $u['app_metadata']['permissions']
+                        : null;
+                    $state['permissions'] = RolePermissions::normalizePermissions($state['staff_role'], $rawPerms);
+                }
+                $map[$uid] = $state;
+                Cache::set('user_access_' . $uid, $state, 300);
+            }
+        }
+
+        return $map;
+    }
+
+    /**
+     * Reads access state (block status, staff role, permissions) with short cache & Supabase fallback.
+     *
+     * @return array{blocked: bool, banned_until: ?string, staff_role: string, permissions: array<int, string>, last_sign_in_at: ?string}
+     */
+    public function getUserAccessState(string $uid, ?string $profileRole = null): array
+    {
+        if ($uid === 'admin-local-0001') {
+            return [
+                'blocked'         => false,
+                'banned_until'    => null,
+                'staff_role'      => 'super_admin',
+                'permissions'     => RolePermissions::ROLE_DEFAULTS['super_admin'],
+                'last_sign_in_at' => null,
+            ];
+        }
+
+        $cached = Cache::get('user_access_' . $uid);
+        if (is_array($cached) && array_key_exists('blocked', $cached)) {
+            if ($profileRole === 'admin' && (($cached['staff_role'] ?? 'customer') === 'customer')) {
+                $cached['staff_role'] = 'super_admin';
+                $cached['permissions'] = RolePermissions::ROLE_DEFAULTS['super_admin'];
+            }
+            return $cached;
+        }
+
+        $user = $this->getUserById($uid);
+        if ($user !== null) {
+            $state = $this->extractAccessFromAuthUser($user, $profileRole);
+            Cache::set('user_access_' . $uid, $state, 180);
+            return $state;
+        }
+
+        $defaultRole = ($profileRole === 'admin') ? 'super_admin' : 'customer';
+        return [
+            'blocked'         => false,
+            'banned_until'    => null,
+            'staff_role'      => $defaultRole,
+            'permissions'     => $defaultRole === 'super_admin' ? RolePermissions::ROLE_DEFAULTS['super_admin'] : [],
+            'last_sign_in_at' => null,
+        ];
+    }
+
+    /**
+     * Blocks or unblocks a user account using Supabase Auth ban_duration + app_metadata + cache.
+     */
+    public function setUserBlocked(string $uid, bool $blocked): bool
+    {
+        $existing = $this->getUserById($uid);
+        $appMeta = (is_array($existing) && is_array($existing['app_metadata'] ?? null))
+            ? $existing['app_metadata']
+            : [];
+
+        $appMeta['blocked'] = $blocked;
+        $appMeta['blocked_at'] = $blocked ? gmdate('c') : null;
+
+        $payload = [
+            'ban_duration' => $blocked ? '876000h' : 'none',
+            'app_metadata' => $appMeta,
+        ];
+
+        $ok = $this->updateUser($uid, $payload);
+
+        $current = $this->getUserAccessState($uid, $appMeta['role'] ?? null);
+        $current['blocked'] = $blocked;
+        $current['banned_until'] = $blocked ? gmdate('c', time() + 86400 * 3650) : null;
+        Cache::set('user_access_' . $uid, $current, 2592000);
+
+        return $ok || Env::get('APP_ENV') === 'local';
+    }
+
+    /**
+     * Updates staff role and explicit module permissions in Supabase Auth app_metadata & cache.
+     *
+     * @param array<int, string> $permissions
+     */
+    public function updateStaffAccess(string $uid, string $staffRole, array $permissions): bool
+    {
+        $cleanRole = RolePermissions::isValidStaffRole($staffRole) ? $staffRole : 'admin';
+        $normalizedPerms = RolePermissions::normalizePermissions($cleanRole, $permissions);
+
+        $existing = $this->getUserById($uid);
+        $appMeta = (is_array($existing) && is_array($existing['app_metadata'] ?? null))
+            ? $existing['app_metadata']
+            : [];
+
+        $appMeta['role'] = 'admin';
+        $appMeta['staff_role'] = $cleanRole;
+        $appMeta['permissions'] = $normalizedPerms;
+
+        $ok = $this->updateUser($uid, ['app_metadata' => $appMeta]);
+
+        $current = $this->getUserAccessState($uid, 'admin');
+        $current['staff_role'] = $cleanRole;
+        $current['permissions'] = $normalizedPerms;
+        Cache::set('user_access_' . $uid, $current, 2592000);
+
+        return $ok || Env::get('APP_ENV') === 'local';
     }
 }
 

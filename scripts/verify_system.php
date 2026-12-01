@@ -165,11 +165,19 @@ if ($prodNew['status'] === 200) {
 $catIndex = testGet("{$baseUrl}/admin/categories", $authCookie);
 assertCheck("Admin Categories management accessible (HTTP 200)", in_array($catIndex['status'], [200, 302], true));
 
-$userIndex = testGet("{$baseUrl}/admin/users", $authCookie);
-assertCheck("Admin Users & Access Control accessible (HTTP 200)", in_array($userIndex['status'], [200, 302], true));
-if ($userIndex['status'] === 200) {
-    assertCheck("Users index has avatar badges", str_contains($userIndex['body'], 'user-avatar-badge'));
-    assertCheck("Users index has role badges", str_contains($userIndex['body'], 'admin-role-badge'));
+$customersIndex = testGet("{$baseUrl}/admin/customers", $authCookie);
+assertCheck("Admin Customers page accessible (HTTP 200)", in_array($customersIndex['status'], [200, 302], true));
+if ($customersIndex['status'] === 200) {
+    assertCheck("Customers index has avatar badges", str_contains($customersIndex['body'], 'user-avatar-badge'));
+    assertCheck("Customers index has account status badges", str_contains($customersIndex['body'], 'admin-account-badge'));
+    assertCheck("Combined Customers & Staff sidebar item removed", !str_contains($customersIndex['body'], 'Customers &amp; Staff'));
+    assertCheck("Sidebar has Customers and Staff options", str_contains($customersIndex['body'], '/admin/customers') && str_contains($customersIndex['body'], '/admin/staff'));
+}
+
+$staffIndex = testGet("{$baseUrl}/admin/staff", $authCookie);
+assertCheck("Admin Staff page accessible (HTTP 200)", in_array($staffIndex['status'], [200, 302], true));
+if ($staffIndex['status'] === 200) {
+    assertCheck("Staff index has role badges", str_contains($staffIndex['body'], 'admin-role-badge'));
 }
 
 $orderIndex = testGet("{$baseUrl}/admin/orders", $authCookie);

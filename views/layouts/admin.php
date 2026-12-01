@@ -27,18 +27,60 @@ $session = Session::instance();
   <script src="<?= asset('assets/js/theme-init.js') ?>"></script>
 </head>
 <body>
+  <!-- Mobile / Tablet Sticky Topbar (Visible <= 960px) -->
+  <header class="admin-mobile-topbar">
+    <div class="admin-mobile-topbar__left">
+      <button
+        type="button"
+        id="admin-sidebar-toggle"
+        class="admin-mobile-menu-btn"
+        aria-label="Open admin navigation menu"
+        aria-controls="admin-sidebar-drawer"
+        aria-expanded="false"
+      >
+        <?= icon('menu', 20) ?>
+      </button>
+      <a href="<?= url('/admin') ?>" class="admin-sidebar__brand-link admin-sidebar__brand-link--compact">
+        <span class="admin-sidebar__logo-mark">G</span>
+        <span class="admin-sidebar__logo-title">GlassCart</span>
+      </a>
+    </div>
+    <div class="admin-mobile-topbar__controls">
+      <div class="a11y-font-scale" role="group" aria-label="Text size scaling controls">
+        <button type="button" class="btn-a11y-scale" data-action="font-scale" data-scale="sm" title="Decrease font size" aria-label="Decrease font size">A-</button>
+        <button type="button" class="btn-a11y-scale is-active" data-action="font-scale" data-scale="md" title="Default font size" aria-label="Default font size">A</button>
+        <button type="button" class="btn-a11y-scale" data-action="font-scale" data-scale="lg" title="Increase font size" aria-label="Increase font size">A+</button>
+      </div>
+      <button type="button" class="admin-sidebar__theme-btn" data-action="toggle-theme" aria-label="Toggle Theme" title="Toggle Theme">
+        <?= icon('sun', 16) ?>
+      </button>
+    </div>
+  </header>
+
+  <div id="admin-sidebar-backdrop" class="admin-sidebar-backdrop" hidden></div>
+
   <div class="admin-shell">
-    <!-- Admin Sidebar -->
-    <aside class="admin-sidebar">
+    <!-- Admin Sidebar / Collapsible Drawer -->
+    <aside id="admin-sidebar-drawer" class="admin-sidebar" aria-label="Admin Sidebar Navigation">
       <div class="admin-sidebar__header">
-        <a href="<?= url('/admin') ?>" class="admin-sidebar__brand-link">
-          <span class="admin-sidebar__logo-mark">G</span>
-          <div class="admin-sidebar__logo-text">
-            <span class="admin-sidebar__logo-title">GlassCart</span>
-            <span class="admin-sidebar__logo-sub">Console v2.4</span>
-          </div>
-        </a>
-        <div style="display: flex; align-items: center; gap: 6px;">
+        <div class="admin-sidebar__brand-row">
+          <a href="<?= url('/admin') ?>" class="admin-sidebar__brand-link">
+            <span class="admin-sidebar__logo-mark">G</span>
+            <div class="admin-sidebar__logo-text">
+              <span class="admin-sidebar__logo-title">GlassCart</span>
+              <span class="admin-sidebar__logo-sub">Console v2.4</span>
+            </div>
+          </a>
+          <button
+            type="button"
+            id="admin-sidebar-close"
+            class="admin-sidebar__close-btn"
+            aria-label="Close navigation menu"
+          >
+            <?= icon('close', 18) ?>
+          </button>
+        </div>
+        <div class="admin-sidebar__controls">
           <div class="a11y-font-scale" role="group" aria-label="Text size scaling controls">
             <button type="button" class="btn-a11y-scale" data-action="font-scale" data-scale="sm" title="Decrease font size" aria-label="Decrease font size">A-</button>
             <button type="button" class="btn-a11y-scale is-active" data-action="font-scale" data-scale="md" title="Default font size" aria-label="Default font size">A</button>
@@ -59,37 +101,61 @@ $session = Session::instance();
               <span class="admin-nav__label">Overview</span>
             </a>
           </li>
+          <?php if ($session->hasPermission('products')): ?>
           <li>
             <a href="<?= url('/admin/products') ?>" class="admin-nav__link <?= is_active('/admin/products', 'admin-nav__link--active') ?>">
               <span class="admin-nav__icon"><?= icon('package', 18) ?></span>
               <span class="admin-nav__label">Products</span>
             </a>
           </li>
+          <?php endif; ?>
+          <?php if ($session->hasPermission('categories')): ?>
           <li>
             <a href="<?= url('/admin/categories') ?>" class="admin-nav__link <?= is_active('/admin/categories', 'admin-nav__link--active') ?>">
               <span class="admin-nav__icon"><?= icon('folder', 18) ?></span>
               <span class="admin-nav__label">Categories</span>
             </a>
           </li>
+          <?php endif; ?>
+          <?php if ($session->hasPermission('orders')): ?>
           <li>
             <a href="<?= url('/admin/orders') ?>" class="admin-nav__link <?= is_active('/admin/orders', 'admin-nav__link--active') ?>">
               <span class="admin-nav__icon"><?= icon('cart', 18) ?></span>
               <span class="admin-nav__label">Orders</span>
             </a>
           </li>
-          <li>
-            <a href="<?= url('/admin/users') ?>" class="admin-nav__link <?= is_active('/admin/users', 'admin-nav__link--active') ?>">
-              <span class="admin-nav__icon"><?= icon('user', 18) ?></span>
-              <span class="admin-nav__label">Customers &amp; Staff</span>
-            </a>
-          </li>
-          <li>
-            <a href="<?= url('/admin/settings') ?>" class="admin-nav__link <?= is_active('/admin/settings', 'admin-nav__link--active') ?>">
-              <span class="admin-nav__icon"><?= icon('settings', 18) ?></span>
-              <span class="admin-nav__label">Store Settings</span>
-            </a>
-          </li>
+          <?php endif; ?>
         </ul>
+
+        <?php if ($session->hasPermission('customers') || $session->hasPermission('staff') || $session->hasPermission('settings')): ?>
+          <div class="admin-nav__group-label admin-nav__group-label--spaced">Accounts &amp; System</div>
+          <ul class="admin-nav">
+            <?php if ($session->hasPermission('customers')): ?>
+            <li>
+              <a href="<?= url('/admin/customers') ?>" class="admin-nav__link <?= is_active('/admin/customers', 'admin-nav__link--active') ?>">
+                <span class="admin-nav__icon"><?= icon('user', 18) ?></span>
+                <span class="admin-nav__label">Customers</span>
+              </a>
+            </li>
+            <?php endif; ?>
+            <?php if ($session->hasPermission('staff')): ?>
+            <li>
+              <a href="<?= url('/admin/staff') ?>" class="admin-nav__link <?= is_active('/admin/staff', 'admin-nav__link--active') ?>">
+                <span class="admin-nav__icon"><?= icon('shield', 18) ?></span>
+                <span class="admin-nav__label">Staff</span>
+              </a>
+            </li>
+            <?php endif; ?>
+            <?php if ($session->hasPermission('settings')): ?>
+            <li>
+              <a href="<?= url('/admin/settings') ?>" class="admin-nav__link <?= is_active('/admin/settings', 'admin-nav__link--active') ?>">
+                <span class="admin-nav__icon"><?= icon('settings', 18) ?></span>
+                <span class="admin-nav__label">Store Settings</span>
+              </a>
+            </li>
+            <?php endif; ?>
+          </ul>
+        <?php endif; ?>
       </nav>
 
       <!-- Sidebar User Section & Footer -->
@@ -100,7 +166,7 @@ $session = Session::instance();
           </div>
           <div class="admin-sidebar__user-info">
             <span class="admin-sidebar__user-name"><?= e($session->userName() ?: 'Administrator') ?></span>
-            <span class="admin-sidebar__user-role">Super Admin</span>
+            <span class="admin-sidebar__user-role"><?= e($session->staffRoleLabel()) ?></span>
           </div>
         </div>
         <div class="admin-sidebar__user-actions">

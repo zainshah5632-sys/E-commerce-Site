@@ -16,7 +16,7 @@ declare(strict_types=1);
     </h1>
 
     <p style="font-size: 0.92rem; color: var(--text-2); line-height: 1.55; margin-bottom: var(--s-5);">
-      Your current account is authenticated with customer permissions. Access to the GlassCart Administrative Console and internal management APIs is strictly restricted to verified administrators.
+      <?= e($message ?? 'Your current account does not have permission to access this section of GlassCart. Please contact a Super Admin if you need elevated clearance.') ?>
     </p>
 
     <div style="display: flex; gap: var(--s-3); justify-content: center; flex-wrap: wrap;">

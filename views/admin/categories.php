@@ -154,7 +154,7 @@ $activeCount = count(array_filter($categories, fn($c) => !empty($c['is_active'])
                 data-status="<?= $isActive ? 'active' : 'hidden' ?>"
               >
                 <!-- Category Name & Description -->
-                <td class="td-category">
+                <td class="td-category" data-label="Category">
                   <div class="category-name-cell">
                     <div class="category-avatar-badge" aria-hidden="true">
                       <?= icon('folder', 16) ?>
@@ -171,21 +171,21 @@ $activeCount = count(array_filter($categories, fn($c) => !empty($c['is_active'])
                 </td>
 
                 <!-- URL Slug -->
-                <td class="td-slug">
+                <td class="td-slug" data-label="Slug">
                   <code class="category-slug-badge" title="Storefront path: /category/<?= ea($catSlug) ?>">
                     /<?= e($catSlug) ?>
                   </code>
                 </td>
 
                 <!-- Sort Priority -->
-                <td class="td-order text-center">
+                <td class="td-order text-center" data-label="Order">
                   <span class="category-order-badge" title="Sort order index">
                     #<?= $sortOrder ?>
                   </span>
                 </td>
 
                 <!-- Status Badge -->
-                <td class="td-status">
+                <td class="td-status" data-label="Status">
                   <?php if ($isActive): ?>
                     <span class="category-status-pill category-status-pill--active">
                       <span class="category-status-dot"></span>
@@ -200,7 +200,7 @@ $activeCount = count(array_filter($categories, fn($c) => !empty($c['is_active'])
                 </td>
 
                 <!-- Actions -->
-                <td class="td-actions text-right">
+                <td class="td-actions text-right" data-label="Actions">
                   <div class="category-actions-group">
                     <!-- View Storefront Link -->
                     <a

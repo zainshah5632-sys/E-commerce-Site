@@ -104,7 +104,7 @@ foreach ($products as $p) {
   <!-- Products Data Table Card -->
   <div class="admin-card table-card">
     <div class="admin-table-responsive">
-      <table class="admin-table">
+      <table class="admin-table admin-table--cards">
         <thead>
           <tr>
             <th style="width: 72px;">Image</th>
@@ -114,7 +114,7 @@ foreach ($products as $p) {
             <th>Inventory Stock</th>
             <th>Status</th>
             <th>Featured</th>
-            <th style="text-align: right; width: 120px;">Actions</th>
+            <th style="text-align: right; min-width: 120px;">Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -142,12 +142,12 @@ foreach ($products as $p) {
                 $isFeatured = !empty($prod['is_featured']);
               ?>
               <tr class="admin-table-row">
-                <td>
+                <td data-label="Image">
                   <div class="prod-thumb-box">
                     <img src="<?= e($img) ?>" alt="<?= ea($prod['name']) ?>" loading="lazy">
                   </div>
                 </td>
-                <td>
+                <td data-label="Product">
                   <div class="prod-info-cell">
                     <a href="<?= url('/admin/products/' . ea($prod['id']) . '/edit') ?>" class="prod-title-link">
                       <?= e($prod['name']) ?>
@@ -157,12 +157,12 @@ foreach ($products as $p) {
                     </div>
                   </div>
                 </td>
-                <td>
+                <td data-label="Category">
                   <span class="admin-tag-badge">
                     <?= e($prod['category']['name'] ?? 'Unassigned') ?>
                   </span>
                 </td>
-                <td>
+                <td data-label="Price">
                   <div class="prod-price-cell">
                     <span class="price-val"><?= money((int)$prod['price_cents']) ?></span>
                     <?php if (!empty($prod['compare_at_cents']) && (int)$prod['compare_at_cents'] > (int)$prod['price_cents']): ?>
@@ -170,7 +170,7 @@ foreach ($products as $p) {
                     <?php endif; ?>
                   </div>
                 </td>
-                <td>
+                <td data-label="Stock">
                   <div class="stock-indicator-wrap">
                     <span class="stock-dot <?= $stock === 0 ? 'stock-dot--empty' : ($stock <= 5 ? 'stock-dot--low' : 'stock-dot--ok') ?>"></span>
                     <span class="stock-num font-semibold"><?= $stock ?></span>
@@ -179,7 +179,7 @@ foreach ($products as $p) {
                     </span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Status">
                   <form action="<?= url('/admin/products/' . ea($prod['id']) . '/toggle') ?>" method="POST" style="display:inline;">
                     <?= csrf_field() ?>
                     <input type="hidden" name="field" value="is_active">
@@ -189,7 +189,7 @@ foreach ($products as $p) {
                     </button>
                   </form>
                 </td>
-                <td>
+                <td data-label="Featured">
                   <form action="<?= url('/admin/products/' . ea($prod['id']) . '/toggle') ?>" method="POST" style="display:inline;">
                     <?= csrf_field() ?>
                     <input type="hidden" name="field" value="is_featured">
@@ -198,7 +198,7 @@ foreach ($products as $p) {
                     </button>
                   </form>
                 </td>
-                <td style="text-align: right;">
+                <td data-label="Actions" class="admin-actions-cell" style="text-align: right;">
                   <div class="admin-row-actions">
                     <a href="<?= url('/product/' . rawurlencode($prod['slug'])) ?>" target="_blank" class="action-icon-btn" title="View live product" aria-label="View live product">
                       <?= icon('external-link') ?>

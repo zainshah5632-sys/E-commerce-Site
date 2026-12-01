@@ -149,10 +149,14 @@ final class ProfileRepository
         ];
     }
 
-    public static function count(): int
+    public static function count(?string $role = null): int
     {
         $client = new Client();
-        $res = $client->get('profiles', ['select' => 'id', 'limit' => '1'], ['count' => true]);
+        $query = ['select' => 'id', 'limit' => '1'];
+        if ($role !== null && $role !== '') {
+            $query['role'] = 'eq.' . $role;
+        }
+        $res = $client->get('profiles', $query, ['count' => true]);
         return $res->count ?? 0;
     }
 }

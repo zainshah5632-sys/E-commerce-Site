@@ -117,7 +117,7 @@ foreach ($orders as $o) {
   <!-- Orders Table Card -->
   <div class="admin-card table-card">
     <div class="admin-table-responsive">
-      <table class="admin-table">
+      <table class="admin-table admin-table--cards">
         <thead>
           <tr>
             <th>Order #</th>
@@ -126,7 +126,7 @@ foreach ($orders as $o) {
             <th>Fulfillment Status</th>
             <th>Payment</th>
             <th>Total Amount</th>
-            <th style="text-align: right; width: 100px;">Action</th>
+            <th style="text-align: right; min-width: 118px;">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -164,31 +164,32 @@ foreach ($orders as $o) {
                     'card'          => 'Card',
                     default         => 'COD',
                 };
+                $createdTs = !empty($ord['created_at']) ? strtotime((string)$ord['created_at']) : false;
               ?>
               <tr class="admin-table-row">
-                <td>
+                <td data-label="Order #">
                   <a href="<?= url('/admin/orders/' . rawurlencode($ord['order_number'])) ?>" class="order-num-link font-semibold">
                     <?= e($ord['order_number']) ?>
                   </a>
                 </td>
-                <td>
-                  <div>
-                    <div class="font-semibold text-slate-900"><?= e($ord['customer_name']) ?></div>
-                    <div class="text-xs text-slate-500"><?= e($ord['email']) ?></div>
+                <td data-label="Customer">
+                  <div style="min-width: 0;">
+                    <div class="font-semibold text-slate-900" style="overflow-wrap: anywhere;"><?= e($ord['customer_name']) ?></div>
+                    <div class="text-xs text-slate-500" style="overflow-wrap: anywhere;"><?= e($ord['email']) ?></div>
                   </div>
                 </td>
-                <td>
-                  <span class="text-sm text-slate-600">
-                    <?= date('M j, Y &bull; H:i', strtotime($ord['created_at'])) ?>
+                <td data-label="Placed Date">
+                  <span class="text-sm text-slate-600" style="white-space: nowrap;">
+                    <?= $createdTs ? e(date('M j, Y', $createdTs)) . ' &bull; ' . e(date('H:i', $createdTs)) : '—' ?>
                   </span>
                 </td>
-                <td>
+                <td data-label="Fulfillment">
                   <span class="order-status-pill <?= $statusClass ?>">
                     <span class="pill-dot"></span>
                     <span><?= ucfirst(e($ord['status'])) ?></span>
                   </span>
                 </td>
-                <td>
+                <td data-label="Payment">
                   <div style="display: flex; flex-direction: column; gap: 2px;">
                     <span class="text-xs font-semibold <?= $pColor ?>" style="text-transform: capitalize;">
                       <?= e($pStatus) ?>
@@ -198,13 +199,13 @@ foreach ($orders as $o) {
                     </span>
                   </div>
                 </td>
-                <td>
+                <td data-label="Total">
                   <span class="font-bold text-slate-900"><?= money((int)$ord['total_cents']) ?></span>
                 </td>
-                <td style="text-align: right;">
-                  <a href="<?= url('/admin/orders/' . rawurlencode($ord['order_number'])) ?>" class="btn-admin-ghost btn-admin-sm">
+                <td data-label="Action" class="admin-actions-cell" style="text-align: right;">
+                  <a href="<?= url('/admin/orders/' . rawurlencode($ord['order_number'])) ?>" class="btn-admin-secondary btn-admin-sm">
                     <span>Manage</span>
-                    <?= icon('arrow-right') ?>
+                    <?= icon('arrow-right', 14) ?>
                   </a>
                 </td>
               </tr>

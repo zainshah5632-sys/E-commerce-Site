@@ -102,19 +102,89 @@ final class Session
     }
 
     // User authentication helpers
-    public function setAuth(string $uid, string $email, string $name, string $role): void
+    public function setAuth(string $uid, string $email, string $name, string $role, ?string $staffRole = null, ?array $permissions = null): void
     {
         $this->data['uid'] = $uid;
         $this->data['email'] = $email;
         $this->data['name'] = $name;
         $this->data['role'] = $role;
+
+        if ($role === 'admin') {
+            $cleanStaffRole = $staffRole && RolePermissions::isValidStaffRole($staffRole)
+                ? $staffRole
+                : 'super_admin';
+            $this->data['staff_role'] = $cleanStaffRole;
+            $this->data['permissions'] = RolePermissions::normalizePermissions($cleanStaffRole, $permissions);
+        } else {
+            unset($this->data['staff_role'], $this->data['permissions']);
+        }
+
         $this->isDirty = true;
     }
 
     public function clearAuth(): void
     {
-        unset($this->data['uid'], $this->data['email'], $this->data['name'], $this->data['role']);
+        unset(
+            $this->data['uid'],
+            $this->data['email'],
+            $this->data['name'],
+            $this->data['role'],
+            $this->data['staff_role'],
+            $this->data['permissions']
+        );
         $this->isDirty = true;
+    }
+
+    public function setAccessContext(string $staffRole, array $permissions): void
+    {
+        $cleanStaffRole = RolePermissions::isValidStaffRole($staffRole) ? $staffRole : 'super_admin';
+        $normalized = RolePermissions::normalizePermissions($cleanStaffRole, $permissions);
+
+        if (($this->data['staff_role'] ?? '') !== $cleanStaffRole || ($this->data['permissions'] ?? []) !== $normalized) {
+            $this->data['staff_role'] = $cleanStaffRole;
+            $this->data['permissions'] = $normalized;
+            $this->isDirty = true;
+        }
+    }
+
+    public function staffRole(): string
+    {
+        if (!$this->isAdmin()) {
+            return 'customer';
+        }
+        $role = (string)($this->data['staff_role'] ?? 'super_admin');
+        return RolePermissions::isValidStaffRole($role) ? $role : 'super_admin';
+    }
+
+    public function staffRoleLabel(): string
+    {
+        return RolePermissions::roleLabel($this->staffRole());
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function permissions(): array
+    {
+        if (!$this->isAdmin()) {
+            return [];
+        }
+        $raw = $this->data['permissions'] ?? null;
+        return RolePermissions::normalizePermissions(
+            $this->staffRole(),
+            is_array($raw) ? $raw : null
+        );
+    }
+
+    public function hasPermission(string $module): bool
+    {
+        if (!$this->isAdmin()) {
+            return false;
+        }
+        if ($this->staffRole() === 'super_admin') {
+            return true;
+        }
+        return in_array($module, $this->permissions(), true);
     }
 
     public function isAuthenticated(): bool

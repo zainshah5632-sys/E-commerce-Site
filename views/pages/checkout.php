@@ -39,33 +39,33 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
     </div>
   <?php endif; ?>
 
-  <div class="checkout-grid-layout grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <div class="checkout-grid-layout">
     
     <!-- Left Column: Form Steps -->
-    <div class="checkout-main-col lg:col-span-7">
+    <div class="checkout-main-col">
       <form action="<?= url('/checkout') ?>" method="POST" enctype="multipart/form-data" id="checkout-form">
         <?= csrf_field() ?>
 
         <!-- Step 1: Contact Details -->
-        <div class="checkout-step-card bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm mb-6">
-          <h2 class="checkout-step-title text-lg font-bold text-slate-900 flex items-center gap-3 border-b border-slate-100 pb-3.5">
+        <div class="checkout-step-card">
+          <h2 class="checkout-step-title">
             <span class="checkout-step-badge">1</span>
             <span>Contact Details</span>
           </h2>
 
-          <div class="space-y-5">
+          <div class="checkout-fields-stack">
             <!-- Full Name -->
             <div>
               <label for="cust-name" class="checkout-field-label">
                 Full Name
               </label>
-              <div class="relative flex items-center">
-                <span class="absolute left-3 text-slate-400 flex items-center pointer-events-none"><?= icon('user', 18) ?></span>
+              <div class="checkout-input-wrap">
+                <span class="checkout-input-icon" aria-hidden="true"><?= icon('user', 18) ?></span>
                 <input
                   type="text"
                   id="cust-name"
                   name="customer_name"
-                  class="checkout-field-input w-full h-11 pl-9 pr-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-sm"
+                  class="checkout-field-input checkout-field-input--iconed"
                   value="<?= ea($defaultName) ?>"
                   required
                   autocomplete="name"
@@ -77,7 +77,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               </div>
               <p class="checkout-field-helper">Alphabets only. Numbers are prohibited.</p>
               <?php if (!empty($errors['customer_name'])): ?>
-                <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['customer_name']) ?></span>
+                <span class="checkout-form-error"><?= e($errors['customer_name']) ?></span>
               <?php endif; ?>
             </div>
 
@@ -86,13 +86,13 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <label for="cust-email" class="checkout-field-label">
                 Email Address
               </label>
-              <div class="relative flex items-center">
-                <span class="absolute left-3 text-slate-400 flex items-center pointer-events-none"><?= icon('mail', 18) ?></span>
+              <div class="checkout-input-wrap">
+                <span class="checkout-input-icon" aria-hidden="true"><?= icon('mail', 18) ?></span>
                 <input
                   type="email"
                   id="cust-email"
                   name="email"
-                  class="checkout-field-input w-full h-11 pl-9 pr-3.5 bg-white border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition shadow-sm"
+                  class="checkout-field-input checkout-field-input--iconed"
                   value="<?= ea($defaultEmail) ?>"
                   required
                   autocomplete="email"
@@ -101,7 +101,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               </div>
               <p class="checkout-field-helper">Order receipt and shipment tracking will be sent here.</p>
               <?php if (!empty($errors['email'])): ?>
-                <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['email']) ?></span>
+                <span class="checkout-form-error"><?= e($errors['email']) ?></span>
               <?php endif; ?>
             </div>
 
@@ -128,7 +128,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                   <option value="+65" <?= $defaultCountryCode === '+65' ? 'selected' : '' ?>>+65 (SG)</option>
                 </select>
                 <div class="phone-merged-input-wrap">
-                  <span class="input-icon"><?= icon('phone', 16) ?></span>
+                  <span class="input-icon" aria-hidden="true"><?= icon('phone', 16) ?></span>
                   <input
                     type="tel"
                     id="cust-phone"
@@ -147,20 +147,20 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               </div>
               <p class="checkout-field-helper">Country code + exactly 11 digits (e.g. 03001234567).</p>
               <?php if (!empty($errors['phone'])): ?>
-                <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['phone']) ?></span>
+                <span class="checkout-form-error"><?= e($errors['phone']) ?></span>
               <?php endif; ?>
             </div>
           </div>
         </div>
 
         <!-- Step 2: Shipping Address -->
-        <div class="checkout-step-card bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm mb-6">
-          <h2 class="checkout-step-title text-lg font-bold text-slate-900 flex items-center gap-3 border-b border-slate-100 pb-3.5">
+        <div class="checkout-step-card">
+          <h2 class="checkout-step-title">
             <span class="checkout-step-badge">2</span>
             <span>Shipping Address</span>
           </h2>
 
-          <div class="space-y-5">
+          <div class="checkout-fields-stack">
             <!-- Street Address Line 1 -->
             <div>
               <label for="addr-1" class="checkout-field-label">
@@ -177,14 +177,14 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 autocomplete="address-line1"
               >
               <?php if (!empty($errors['address_line_1'])): ?>
-                <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['address_line_1']) ?></span>
+                <span class="checkout-form-error"><?= e($errors['address_line_1']) ?></span>
               <?php endif; ?>
             </div>
 
             <!-- Street Address Line 2 (Optional) -->
             <div>
               <label for="addr-2" class="checkout-field-label">
-                Apartment, Suite, Unit <span class="text-slate-400 normal-case font-normal">(Optional)</span>
+                Apartment, Suite, Unit <span class="checkout-label-optional">(Optional)</span>
               </label>
               <input
                 type="text"
@@ -198,7 +198,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             </div>
 
             <!-- City, State, Postal Code (3-column responsive row) -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="checkout-addr-grid">
               <div>
                 <label for="addr-city" class="checkout-field-label">
                   City
@@ -214,7 +214,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                   autocomplete="address-level2"
                 >
                 <?php if (!empty($errors['city'])): ?>
-                  <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['city']) ?></span>
+                  <span class="checkout-form-error"><?= e($errors['city']) ?></span>
                 <?php endif; ?>
               </div>
 
@@ -233,7 +233,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                   autocomplete="address-level1"
                 >
                 <?php if (!empty($errors['state'])): ?>
-                  <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['state']) ?></span>
+                  <span class="checkout-form-error"><?= e($errors['state']) ?></span>
                 <?php endif; ?>
               </div>
 
@@ -252,7 +252,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                   autocomplete="postal-code"
                 >
                 <?php if (!empty($errors['postal_code'])): ?>
-                  <span class="form-error text-xs text-rose-600 mt-1 block"><?= e($errors['postal_code']) ?></span>
+                  <span class="checkout-form-error"><?= e($errors['postal_code']) ?></span>
                 <?php endif; ?>
               </div>
             </div>
@@ -260,21 +260,21 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
         </div>
 
         <!-- Step 3: Payment Method -->
-        <div class="checkout-step-card bg-white rounded-2xl border border-slate-200/80 p-6 md:p-8 shadow-sm mb-6">
-          <h2 class="checkout-step-title text-lg font-bold text-slate-900 flex items-center gap-3 border-b border-slate-100 pb-3.5">
+        <div class="checkout-step-card">
+          <h2 class="checkout-step-title">
             <span class="checkout-step-badge">3</span>
             <span>Payment Method</span>
           </h2>
 
-          <div class="space-y-5">
+          <div class="checkout-fields-stack">
             <?php if (!empty($errors['payment_method'])): ?>
-              <div class="alert alert--error mb-2 p-3 text-xs rounded-lg">
+              <div class="alert alert--error checkout-inline-alert">
                 <span><?= e($errors['payment_method']) ?></span>
               </div>
             <?php endif; ?>
 
             <!-- Payment Methods Grid with Official Brand Badges -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="payment-methods-grid">
+            <div class="checkout-payment-rails" id="payment-methods-grid">
               
               <!-- 1. Cash on Delivery (COD) -->
               <?php if (in_array('cod', $enabledMethods, true)): ?>
@@ -340,13 +340,13 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               <?php if (in_array('card', $enabledMethods, true)): ?>
                 <label class="payment-rail-card">
                   <input type="radio" name="payment_method" value="card" <?= $selectedPayment === 'card' ? 'checked' : '' ?> class="payment-rail-radio">
-                  <div class="payment-rail-content flex-1 min-w-0">
-                    <div class="payment-rail-header flex items-center justify-between gap-2 flex-wrap">
-                      <div class="flex items-center gap-2 flex-wrap">
-                        <strong class="payment-rail-title text-sm font-bold text-slate-900">Cards (Visa / Mastercard)</strong>
-                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
-                          <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#d97706;"></span>
-                          Test Mode
+                  <div class="payment-rail-content">
+                    <div class="payment-rail-header">
+                      <div class="payment-rail-title-wrap">
+                        <strong class="payment-rail-title">Cards (Visa / Mastercard)</strong>
+                        <span class="checkout-test-badge">
+                          <span class="checkout-test-dot"></span>
+                          <span>Test Mode</span>
                         </span>
                       </div>
                       <div class="payment-card-logos" aria-label="Visa and Mastercard accepted">
@@ -354,7 +354,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                         <svg class="payment-card-logo" width="28" height="18" viewBox="0 0 32 20" fill="none"><rect width="32" height="20" rx="3" fill="#0A0A0A"/><circle cx="12" cy="10" r="6" fill="#EB001B"/><circle cx="20" cy="10" r="6" fill="#F79E1B" fill-opacity="0.9"/></svg>
                       </div>
                     </div>
-                    <p class="payment-rail-desc text-xs text-slate-500 mt-1 leading-relaxed">Official Safepay Sandbox hosted card checkout in PKR. Zero card numbers stored.</p>
+                    <p class="payment-rail-desc">Official Safepay Sandbox hosted card checkout in PKR. Zero card numbers stored.</p>
                   </div>
                 </label>
               <?php endif; ?>
@@ -366,32 +366,32 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             <!-- Panel: Easypaisa (Automated Mobile Wallet Debit) -->
             <div id="pane-easypaisa" class="payment-detail-pane <?= $selectedPayment === 'easypaisa' ? 'is-active' : '' ?>">
               <div class="payment-info-box">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 font-mono">Easypaisa Real-Time Wallet Debit</span>
-                  <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
+                <div class="checkout-pane-top">
+                  <span class="checkout-pane-eyebrow checkout-pane-eyebrow--emerald">Easypaisa Real-Time Wallet Debit</span>
+                  <span class="checkout-pane-pill checkout-pane-pill--emerald">
                     <?= icon('shield', 12) ?>
                     <span>Official Gateway</span>
                   </span>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                <p class="checkout-pane-copy">
                   Direct automated wallet settlement. Enter your registered Easypaisa mobile number below. When you click <strong>Pay via Easypaisa</strong>, an automated approval push notification or OTP request will be dispatched to your Easypaisa mobile app.
                 </p>
                 <div class="payment-data-row">
-                  <span class="text-slate-600">Payable Amount:</span>
-                  <strong class="text-slate-900 font-mono text-sm"><?= money($total) ?></strong>
+                  <span>Payable Amount:</span>
+                  <strong><?= money($total) ?></strong>
                 </div>
               </div>
 
               <!-- Automated Mobile Number Input -->
-              <div class="mb-3">
+              <div class="checkout-field-block">
                 <label for="ep-mobile" class="checkout-field-label">
-                  Registered Easypaisa Mobile Number <span class="text-rose-500">*</span>
+                  Registered Easypaisa Mobile Number <span class="checkout-req">*</span>
                 </label>
                 <input
                   type="tel"
                   id="ep-mobile"
                   name="easypaisa_mobile"
-                  class="checkout-field-input font-mono"
+                  class="checkout-field-input checkout-mono"
                   placeholder="03XXXXXXXXX"
                   maxlength="11"
                   value="<?= ea(old('easypaisa_mobile')) ?>"
@@ -399,12 +399,12 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 <span class="checkout-field-helper">Enter the 11-digit mobile number associated with your active Easypaisa account.</span>
               </div>
 
-              <div class="rounded-lg bg-emerald-50 border border-emerald-200/80 p-3 text-xs text-emerald-950 space-y-1">
-                <div class="font-bold flex items-center gap-1.5 text-emerald-800">
+              <div class="checkout-pane-callout checkout-pane-callout--emerald">
+                <div class="checkout-pane-callout__title">
                   <?= icon('check', 14) ?>
                   <span>Automated Instant Settlement Flow:</span>
                 </div>
-                <ol class="list-decimal list-inside space-y-1 text-slate-700 pl-1">
+                <ol class="checkout-pane-steps">
                   <li>Click <strong>Pay via Easypaisa</strong> below.</li>
                   <li>An authorization push prompt will pop up on your Easypaisa phone/app.</li>
                   <li>Enter your 5-digit secret PIN on your mobile screen to approve.</li>
@@ -416,33 +416,33 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             <!-- Panel: JazzCash (Automated MWALLET & MPIN Push) -->
             <div id="pane-jazzcash" class="payment-detail-pane <?= $selectedPayment === 'jazzcash' ? 'is-active' : '' ?>">
               <div class="payment-info-box">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-amber-700 font-mono">JazzCash Mobile Account (MWALLET)</span>
-                  <span class="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
+                <div class="checkout-pane-top">
+                  <span class="checkout-pane-eyebrow checkout-pane-eyebrow--amber">JazzCash Mobile Account (MWALLET)</span>
+                  <span class="checkout-pane-pill checkout-pane-pill--amber">
                     <?= icon('shield', 12) ?>
                     <span>Official Gateway</span>
                   </span>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                <p class="checkout-pane-copy">
                   Real-time direct mobile account debit. Enter your registered JazzCash mobile number and the last 6 digits of your CNIC. An automated USSD pop-up will appear directly on your phone requesting your MPIN.
                 </p>
                 <div class="payment-data-row">
-                  <span class="text-slate-600">Payable Amount:</span>
-                  <strong class="text-slate-900 font-mono text-sm"><?= money($total) ?></strong>
+                  <span>Payable Amount:</span>
+                  <strong><?= money($total) ?></strong>
                 </div>
               </div>
 
               <!-- Automated Inputs: Mobile & CNIC -->
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+              <div class="checkout-wallet-grid">
                 <div>
                   <label for="jc-mobile" class="checkout-field-label">
-                    Registered JazzCash Mobile Number <span class="text-rose-500">*</span>
+                    Registered JazzCash Mobile Number <span class="checkout-req">*</span>
                   </label>
                   <input
                     type="tel"
                     id="jc-mobile"
                     name="jazzcash_mobile"
-                    class="checkout-field-input font-mono"
+                    class="checkout-field-input checkout-mono"
                     placeholder="03XXXXXXXXX"
                     maxlength="11"
                     value="<?= ea(old('jazzcash_mobile')) ?>"
@@ -451,13 +451,13 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 </div>
                 <div>
                   <label for="jc-cnic" class="checkout-field-label">
-                    CNIC (Last 6 Digits) <span class="text-rose-500">*</span>
+                    CNIC (Last 6 Digits) <span class="checkout-req">*</span>
                   </label>
                   <input
                     type="text"
                     id="jc-cnic"
                     name="jazzcash_cnic"
-                    class="checkout-field-input font-mono"
+                    class="checkout-field-input checkout-mono"
                     placeholder="e.g. 123456"
                     maxlength="6"
                     value="<?= ea(old('jazzcash_cnic')) ?>"
@@ -466,12 +466,12 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 </div>
               </div>
 
-              <div class="rounded-lg bg-amber-50 border border-amber-200/80 p-3 text-xs text-amber-950 space-y-1">
-                <div class="font-bold flex items-center gap-1.5 text-amber-800">
+              <div class="checkout-pane-callout checkout-pane-callout--amber">
+                <div class="checkout-pane-callout__title">
                   <?= icon('check', 14) ?>
                   <span>Automated MPIN Approval Flow:</span>
                 </div>
-                <ol class="list-decimal list-inside space-y-1 text-slate-700 pl-1">
+                <ol class="checkout-pane-steps">
                   <li>Click <strong>Pay via JazzCash</strong> below.</li>
                   <li>A USSD prompt or push notification will pop up on your mobile handset.</li>
                   <li>Enter your 4-digit MPIN on your handset screen to authorize.</li>
@@ -483,28 +483,28 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             <!-- Panel: Direct Bank Transfer / Raast (Real-Time Online Banking) -->
             <div id="pane-bank_transfer" class="payment-detail-pane <?= $selectedPayment === 'bank_transfer' ? 'is-active' : '' ?>">
               <div class="payment-info-box">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 font-mono">Real-Time Online Banking &amp; Raast</span>
-                  <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
+                <div class="checkout-pane-top">
+                  <span class="checkout-pane-eyebrow checkout-pane-eyebrow--indigo">Real-Time Online Banking &amp; Raast</span>
+                  <span class="checkout-pane-pill checkout-pane-pill--indigo">
                     <?= icon('shield', 12) ?>
                     <span>SBP Regulated Gateway</span>
                   </span>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                <p class="checkout-pane-copy">
                   Direct automated bank debit supporting 40+ Pakistani commercial and Islamic banks via 1LINK &amp; SBP Raast. No manual bank numbers to copy and zero receipt uploads.
                 </p>
                 <div class="payment-data-row">
-                  <span class="text-slate-600">Payable Amount:</span>
-                  <strong class="text-slate-900 font-mono text-sm"><?= money($total) ?></strong>
+                  <span>Payable Amount:</span>
+                  <strong><?= money($total) ?></strong>
                 </div>
               </div>
 
-              <div class="rounded-lg bg-indigo-50 border border-indigo-200/80 p-3 text-xs text-indigo-950 space-y-1">
-                <div class="font-bold flex items-center gap-1.5 text-indigo-800">
+              <div class="checkout-pane-callout checkout-pane-callout--indigo">
+                <div class="checkout-pane-callout__title">
                   <?= icon('check', 14) ?>
                   <span>Automated Online Banking Process:</span>
                 </div>
-                <ol class="list-decimal list-inside space-y-1 text-slate-700 pl-1">
+                <ol class="checkout-pane-steps">
                   <li>Click <strong>Pay via Bank / Raast</strong> below.</li>
                   <li>You will be securely redirected to the SBP-regulated gateway portal.</li>
                   <li>Authorize the transaction with your bank's instant SMS / email OTP.</li>
@@ -516,42 +516,42 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             <!-- Panel: Visa & Mastercard (Official Safepay Sandbox Hosted Checkout) -->
             <div id="pane-card" class="payment-detail-pane <?= $selectedPayment === 'card' ? 'is-active' : '' ?>">
               <!-- Test Mode Active Banner -->
-              <div class="rounded-xl bg-amber-50 border border-amber-200/90 p-4 text-xs text-amber-950 mb-4 shadow-sm">
-                <div class="flex items-center gap-2 font-bold text-amber-900 mb-1.5">
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 font-extrabold uppercase text-[10px] tracking-wider border border-amber-300">
-                    <span style="display:inline-block; width:6px; height:6px; border-radius:50%; background:#b45309;"></span>
-                    Test Mode Active
+              <div class="checkout-testmode-banner">
+                <div class="checkout-testmode-banner__head">
+                  <span class="checkout-test-badge checkout-test-badge--lg">
+                    <span class="checkout-test-dot"></span>
+                    <span>Test Mode Active</span>
                   </span>
                   <span>Safepay Sandbox Payment Gateway</span>
                 </div>
-                <p class="text-amber-800 leading-relaxed">
+                <p class="checkout-testmode-banner__body">
                   Real bank cards will <strong>not</strong> be charged. You will be redirected to the official Safepay Sandbox hosted checkout to simulate debit/credit card payments in PKR with 3D Secure verification.
                 </p>
               </div>
 
               <div class="payment-info-box">
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-xs font-bold uppercase tracking-wider text-slate-700 font-mono">Hosted Card Checkout (PKR)</span>
-                  <span class="text-xs bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-semibold flex items-center gap-1">
+                <div class="checkout-pane-top">
+                  <span class="checkout-pane-eyebrow">Hosted Card Checkout (PKR)</span>
+                  <span class="checkout-pane-pill checkout-pane-pill--emerald">
                     <?= icon('shield', 12) ?>
                     <span>Safepay Verified</span>
                   </span>
                 </div>
-                <p class="text-xs text-slate-600 leading-relaxed mb-3">
+                <p class="checkout-pane-copy">
                   Fast and secure hosted card checkout. Upon clicking place order, you will be redirected to the official Safepay hosted checkout page to complete payment in Pakistani Rupees (PKR).
                 </p>
                 <div class="payment-data-row">
-                  <span class="text-slate-600">Payable Amount:</span>
-                  <strong class="text-slate-900 font-mono text-sm"><?= money($total) ?></strong>
+                  <span>Payable Amount:</span>
+                  <strong><?= money($total) ?></strong>
                 </div>
               </div>
 
-              <div class="rounded-lg bg-slate-50 border border-slate-200/80 p-3 text-xs text-slate-700 space-y-1">
-                <div class="font-bold flex items-center gap-1.5 text-slate-900">
+              <div class="checkout-pane-callout checkout-pane-callout--neutral">
+                <div class="checkout-pane-callout__title">
                   <?= icon('lock', 14) ?>
                   <span>Bank-Grade Card Security:</span>
                 </div>
-                <p class="text-slate-600 mt-1 leading-relaxed">
+                <p class="checkout-pane-copy" style="margin: 0.35rem 0 0;">
                   GlassCart never collects or stores card numbers, expiration dates, PINs, or CVV security codes. Transactions are processed over end-to-end 256-bit encrypted channels directly on Safepay's PCI-DSS compliant infrastructure.
                 </p>
               </div>
@@ -559,15 +559,15 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
 
             <!-- Panel: Cash on Delivery (COD) -->
             <div id="pane-cod" class="payment-detail-pane <?= $selectedPayment === 'cod' ? 'is-active' : '' ?>">
-              <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200/60 text-xs text-emerald-900 leading-relaxed">
-                <div class="flex items-center gap-2 font-bold text-emerald-800 mb-1">
+              <div class="checkout-pane-callout checkout-pane-callout--emerald">
+                <div class="checkout-pane-callout__title">
                   <?= icon('check', 16) ?>
                   <span>Cash on Delivery Selected</span>
                 </div>
-                <p>No advance online payment required. You will pay the courier in cash when your package arrives at your delivery destination.</p>
-                <div class="payment-data-row mt-2">
-                  <span class="text-slate-600">Total Payable upon Delivery:</span>
-                  <strong class="text-slate-900 font-mono text-sm"><?= money($total) ?></strong>
+                <p class="checkout-pane-copy" style="margin: 0.35rem 0 0;">No advance online payment required. You will pay the courier in cash when your package arrives at your delivery destination.</p>
+                <div class="payment-data-row" style="margin-top: 0.625rem;">
+                  <span>Total Payable upon Delivery:</span>
+                  <strong><?= money($total) ?></strong>
                 </div>
               </div>
             </div>
@@ -575,7 +575,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
             <!-- Optional Order Notes -->
             <div>
               <label for="order-notes" class="checkout-field-label">
-                Order Notes <span class="text-slate-400 normal-case font-normal">(Optional)</span>
+                Order Notes <span class="checkout-label-optional">(Optional)</span>
               </label>
               <textarea
                 id="order-notes"
@@ -717,19 +717,19 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
     </div>
 
     <!-- Right Column: Sticky Order Summary Card -->
-    <div class="checkout-sidebar-col lg:col-span-5">
+    <div class="checkout-sidebar-col">
       <div class="checkout-summary-card">
         
         <!-- Summary Header -->
         <div class="checkout-summary-header">
           <span>Order Summary</span>
-          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+          <span class="checkout-summary-count">
             <?= count($items) ?> <?= count($items) === 1 ? 'item' : 'items' ?>
           </span>
         </div>
 
         <!-- Products List -->
-        <div class="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1 my-1">
+        <div class="checkout-summary-list">
           <?php foreach ($items as $item): ?>
             <div class="checkout-item-row">
               <img
@@ -739,7 +739,7 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 height="56"
                 class="checkout-item-thumb"
               >
-              <div class="flex-1 min-w-0 pr-2">
+              <div class="checkout-item-info">
                 <div class="checkout-item-title" title="<?= e($item['name']) ?>">
                   <?= e($item['name']) ?>
                 </div>
@@ -755,15 +755,15 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
         </div>
 
         <!-- Totals Breakdown -->
-        <div class="pt-4 border-t border-slate-100 space-y-1">
+        <div class="checkout-summary-totals">
           <div class="checkout-total-row">
             <span>Subtotal</span>
-            <span class="font-medium text-slate-800"><?= money($subtotal) ?></span>
+            <span class="checkout-total-val"><?= money($subtotal) ?></span>
           </div>
           <div class="checkout-total-row">
             <span>Shipping</span>
             <span>
-              <?= $shipping === 0 ? '<strong class="text-emerald-600 font-semibold">Free</strong>' : money($shipping) ?>
+              <?= $shipping === 0 ? '<strong class="checkout-shipping-free">Free</strong>' : money($shipping) ?>
             </span>
           </div>
           <div class="checkout-grand-total">

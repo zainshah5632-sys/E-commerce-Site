@@ -22,21 +22,7 @@ final class UserAdminController
 
     public function index(Request $request): Response
     {
-        $filters = [
-            'q'    => $request->query('q', ''),
-            'role' => $request->query('role', ''),
-        ];
-        $page = max(1, $request->int('page', 1));
-        $data = ProfileRepository::list($filters, $page, 15);
-
-        return Response::html(View::render('admin/users-index', [
-            'title'   => 'User Management — GlassCart Admin',
-            'users'   => $data['users'],
-            'total'   => $data['total'],
-            'page'    => $data['page'],
-            'pages'   => $data['pages'],
-            'filters' => $filters,
-        ], layout: 'admin'));
+        return Response::redirect('/admin/customers');
     }
 
     public function create(Request $request): Response

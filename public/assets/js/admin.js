@@ -1,5 +1,84 @@
 // admin.js: Admin interactions
 document.addEventListener('DOMContentLoaded', () => {
+  // Collapsible Mobile / Tablet Sidebar Drawer (<= 960px)
+  const sidebar = document.getElementById('admin-sidebar-drawer');
+  const sidebarToggle = document.getElementById('admin-sidebar-toggle');
+  const sidebarClose = document.getElementById('admin-sidebar-close');
+  const sidebarBackdrop = document.getElementById('admin-sidebar-backdrop');
+  const mobileMediaQuery = window.matchMedia('(max-width: 960px)');
+
+  if (sidebar && sidebarToggle && sidebarBackdrop) {
+    const syncDrawerAccessibility = (isOpen) => {
+      const isMobile = mobileMediaQuery.matches;
+      sidebar.classList.toggle('is-open', isMobile && isOpen);
+      sidebarBackdrop.classList.toggle('is-open', isMobile && isOpen);
+      sidebarBackdrop.hidden = !(isMobile && isOpen);
+      sidebarToggle.setAttribute('aria-expanded', isMobile && isOpen ? 'true' : 'false');
+
+      if (isMobile) {
+        if (isOpen) {
+          sidebar.removeAttribute('inert');
+          sidebar.setAttribute('aria-hidden', 'false');
+          document.body.style.overflow = 'hidden';
+        } else {
+          sidebar.setAttribute('inert', '');
+          sidebar.setAttribute('aria-hidden', 'true');
+          document.body.style.overflow = '';
+        }
+      } else {
+        sidebar.removeAttribute('inert');
+        sidebar.removeAttribute('aria-hidden');
+        document.body.style.overflow = '';
+      }
+    };
+
+    const openDrawer = () => {
+      syncDrawerAccessibility(true);
+      if (sidebarClose) {
+        requestAnimationFrame(() => sidebarClose.focus());
+      }
+    };
+
+    const closeDrawer = (restoreFocus = true) => {
+      syncDrawerAccessibility(false);
+      if (restoreFocus && mobileMediaQuery.matches) {
+        sidebarToggle.focus();
+      }
+    };
+
+    syncDrawerAccessibility(false);
+
+    sidebarToggle.addEventListener('click', () => {
+      const currentlyOpen = sidebar.classList.contains('is-open');
+      if (currentlyOpen) closeDrawer(true);
+      else openDrawer();
+    });
+
+    if (sidebarClose) {
+      sidebarClose.addEventListener('click', () => closeDrawer(true));
+    }
+
+    sidebarBackdrop.addEventListener('click', () => closeDrawer(true));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && sidebar.classList.contains('is-open')) {
+        closeDrawer(true);
+      }
+    });
+
+    sidebar.querySelectorAll('.admin-nav__link').forEach(link => {
+      link.addEventListener('click', () => {
+        if (mobileMediaQuery.matches) {
+          closeDrawer(false);
+        }
+      });
+    });
+
+    mobileMediaQuery.addEventListener('change', () => {
+      syncDrawerAccessibility(false);
+    });
+  }
+
   // Confirm actions (e.g. Delete, Cancel order)
   document.querySelectorAll('[data-confirm]').forEach(el => {
     el.addEventListener('click', (e) => {

@@ -25,10 +25,15 @@ final class AuthController
     public function loginForm(Request $request): Response
     {
         $next = $this->sanitizeNext($request->query('next', '/'));
+        $errors = Session::instance()->get('_errors', []);
+        if ($request->query('error') === 'blocked' && empty($errors['login'])) {
+            $errors['login'] = 'Your account has been suspended by an administrator. Please contact support.';
+        }
+
         return Response::html(View::render('pages/login', [
             'title'   => 'Sign In | GlassCart',
             'next'    => $next,
-            'errors'  => Session::instance()->get('_errors', []),
+            'errors'  => $errors,
             'noindex' => true,
         ]));
     }
@@ -94,20 +99,28 @@ final class AuthController
 
         if (!$res['ok'] || empty($res['user'])) {
             RateLimiter::hit($rateKey, 5, 900);
+            $isBlocked = !empty($res['blocked']);
 
             return Response::html(View::render('pages/login', [
                 'title'   => 'Sign In | GlassCart',
                 'next'    => $next,
-                'errors'  => ['login' => 'Invalid email or password.'],
+                'errors'  => ['login' => $isBlocked ? ($res['error'] ?? 'Your account has been suspended.') : 'Invalid email or password.'],
                 'noindex' => true,
-            ]), 401);
+            ]), $isBlocked ? 403 : 401);
         }
 
         // Login success - clear rate limits
         RateLimiter::clear($rateKey);
 
         $user = $res['user'];
-        $session->setAuth($user['uid'], $user['email'], $user['name'], $user['role']);
+        $session->setAuth(
+            $user['uid'],
+            $user['email'],
+            $user['name'],
+            $user['role'],
+            $user['staff_role'] ?? null,
+            $user['permissions'] ?? null
+        );
         $session->flash('success', "Welcome back, {$user['name']}!");
 
         // Redirect directly to the homepage unless a specific deep-link was requested
