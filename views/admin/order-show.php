@@ -344,11 +344,12 @@ $paymentStatusBadgeClass = match($paymentStatus) {
       </div>
 
       <!-- Customer Notes (if present) -->
-      <?php if (!empty($order['notes'])): ?>
+      <?php $cleanNotes = \App\Repositories\OrderRepository::sanitizeCustomerNotes((string)($order['notes'] ?? '')); ?>
+      <?php if ($cleanNotes !== ''): ?>
         <div class="admin-card">
           <h3 class="card-section-title">Customer Instructions</h3>
           <p style="font-size: 0.88rem; color: var(--text-2); line-height: 1.5; margin: 0;">
-            <?= nl2br(e($order['notes'])) ?>
+            <?= nl2br(e($cleanNotes)) ?>
           </p>
         </div>
       <?php endif; ?>

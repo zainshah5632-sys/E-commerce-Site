@@ -108,14 +108,11 @@ final class CheckoutService
             return ['ok' => false, 'error' => $friendly];
         }
 
-        // On success: clear cart and store last_order number in session
+        // On success: store last_order number in session
         $orderData = $res['order'];
         $orderNumber = (string)($orderData['order_number'] ?? '');
         $totalCents = (int)($orderData['total_cents'] ?? 0);
         $orderData['email'] = $rpcArgs['email'];
-
-        CartService::clear();
-        $session->set('last_order', $orderNumber);
 
         $paymentMethod = (string)($data['payment_method'] ?? 'cod');
 
@@ -123,8 +120,15 @@ final class CheckoutService
         if ($paymentMethod !== 'cod') {
             $gwRes = PaymentService::initiateAutomatedPayment($orderData, $paymentMethod, $data);
             if (!$gwRes['ok']) {
+                // Cancel & restock the unpaid draft order and preserve customer cart so they can retry immediately
+                if (!empty($orderData['id'])) {
+                    OrderRepository::cancel((string)$orderData['id']);
+                }
                 return ['ok' => false, 'error' => $gwRes['error'] ?? 'Could not initialize payment with official gateway.'];
             }
+
+            CartService::clear();
+            $session->set('last_order', $orderNumber);
 
             $lockPayload = [
                 'email'             => $incomingEmail,
@@ -154,6 +158,8 @@ final class CheckoutService
         }
 
         // For Cash on Delivery (COD)
+        CartService::clear();
+        $session->set('last_order', $orderNumber);
         $codLock = [
             'email'        => $incomingEmail,
             'time'         => time(),

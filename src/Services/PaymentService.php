@@ -450,10 +450,10 @@ final class PaymentService
             $appUrl = $scheme . '://' . $_SERVER['HTTP_HOST'];
         }
 
-        // Pass order_id in query string so server-side callback can always identify order
-        // even if browser cross-site SameSite=Lax policy strips session cookie on POST
-        $successUrl = "{$appUrl}/payment/callback/safepay?order_id=" . urlencode($orderNumber) . "&order=" . urlencode($orderNumber);
-        $cancelUrl = "{$appUrl}/payment/cancel/safepay?order_id=" . urlencode($orderNumber) . "&order=" . urlencode($orderNumber);
+        // Pass a clean URL with NO query string for redirect_url because Safepay's Checkout SPA
+        // concatenates `redirect_url + '?' + 'order_id=...&tracker=...'`. Having '?' here would corrupt order_id!
+        $successUrl = "{$appUrl}/payment/callback/safepay";
+        $cancelUrl = "{$appUrl}/payment/cancel/safepay?order_id=" . urlencode($orderNumber);
 
         // 1. Get payment tracker token from Safepay API
         $tokenRes = $safepay->payments->getToken([
@@ -462,8 +462,12 @@ final class PaymentService
         ]);
 
         if (!$tokenRes['ok'] || empty($tokenRes['token'])) {
-            // In local/sandbox test mode when API is unreachable or keys are demo values, generate valid simulation session
-            if (!$safepay->isConfigured() || $safepay->isSandbox()) {
+            // Only allow simulated local token when running locally with missing or placeholder Safepay credentials
+            $isLocal = (Env::get('APP_ENV', 'production') === 'local');
+            $cfg = $safepay->getConfig();
+            $isPlaceholder = str_contains((string)($cfg['apiKey'] ?? ''), 'placeholder')
+                || str_contains((string)($cfg['v1Secret'] ?? ''), 'placeholder');
+            if ($isLocal && (!$safepay->isConfigured() || $isPlaceholder)) {
                 $mockToken = 'track_' . bin2hex(random_bytes(16));
                 $link = $safepay->checkout->create([
                     'token'       => $mockToken,
@@ -489,7 +493,7 @@ final class PaymentService
                     $mockToken,
                     $link['redirect'],
                     ['amount' => $amountPkr, 'currency' => 'PKR', 'sandbox' => true],
-                    'Safepay Sandbox Payment Initiated (Simulation Mode)'
+                    'Safepay Sandbox Payment Initiated (Local Simulation)'
                 );
 
                 return [
@@ -500,9 +504,14 @@ final class PaymentService
                 ];
             }
 
+            Logger::error('Safepay payment token initialization failed', [
+                'order' => $orderNumber,
+                'error' => $tokenRes['error'] ?? 'Unknown error',
+            ]);
+
             return [
                 'ok'    => false,
-                'error' => $tokenRes['error'] ?? 'Could not initialize Safepay Sandbox payment.',
+                'error' => $tokenRes['error'] ?? 'Could not initialize Safepay Sandbox payment session. Please verify gateway credentials or try another payment method.',
             ];
         }
 
@@ -674,7 +683,8 @@ final class PaymentService
     }
 
     /**
-     * Records a payment transaction log entry in Supabase.
+     * Records a payment transaction audit entry in order payment_meta (Supabase orders JSONB).
+     * Never writes internal error logs into customer order notes.
      */
     public static function recordTransaction(
         string $orderNumber,
@@ -686,19 +696,10 @@ final class PaymentService
         array $gatewayResponse = [],
         ?string $adminNotes = null
     ): bool {
-        $client = new Client();
-        $payload = [
-            'order_number'     => $orderNumber,
-            'payment_method'   => $method,
-            'amount_cents'     => $amountCents,
-            'status'           => $status,
-            'transaction_id'   => $transactionId,
-            'receipt_url'      => $receiptUrl,
-            'gateway_response' => json_encode($gatewayResponse, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
-            'admin_notes'      => $adminNotes,
-        ];
+        if ($orderNumber === '') {
+            return false;
+        }
 
-        $res = $client->insert('payment_transactions', $payload, false);
-        return $res->ok;
+        return OrderRepository::addPaymentAudit($orderNumber, $status, $adminNotes, $transactionId, $method);
     }
 }

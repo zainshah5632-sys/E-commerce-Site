@@ -121,7 +121,7 @@ $checkoutLink = $safepay->checkout->create([
 ]);
 
 assertCheck("checkout->create returns success result", ($checkoutLink['result'] ?? '') === 'success');
-assertCheck("checkout->create generates sandbox components URL", str_contains($checkoutLink['redirect'], 'https://sandbox.api.getsafepay.com/components'));
+assertCheck("checkout->create generates sandbox checkout/pay URL", str_contains($checkoutLink['redirect'], 'https://sandbox.api.getsafepay.com/checkout/pay'));
 assertCheck("checkout URL includes beacon tracker parameter", str_contains($checkoutLink['redirect'], "beacon={$mockTracker}"));
 assertCheck("checkout URL includes env=sandbox parameter", str_contains($checkoutLink['redirect'], 'env=sandbox'));
 assertCheck("checkout URL includes order_id parameter", str_contains($checkoutLink['redirect'], "order_id={$testOrderNum}"));
@@ -129,7 +129,7 @@ assertCheck("checkout URL includes order_id parameter", str_contains($checkoutLi
 // -----------------------------------------------------------------
 // 3. Test Cryptographic Signature & Webhook Verification
 // -----------------------------------------------------------------
-echo "\n--- 3. Testing HMAC SHA256 Signature Verification ---\n";
+echo "\n--- 3. Testing HMAC Signature & Webhook Verification ---\n";
 $expectedSig = hash_hmac('sha256', $mockTracker, $testSecretKey);
 
 assertCheck("verify->signature accepts authentic signature", $safepay->verify->signature($mockTracker, $expectedSig) === true);
@@ -138,7 +138,12 @@ assertCheck("verify->signature rejects invalid signature", $safepay->verify->sig
 
 $webhookPayload = json_encode(['event' => 'payment.completed', 'data' => ['order_id' => $testOrderNum]]);
 $webhookSig = hash_hmac('sha256', $webhookPayload, $testWebhookSecret);
-assertCheck("verify->webhook accepts authentic signature", $safepay->verify->webhook($webhookPayload, $webhookSig) === true);
+$webhookSig512 = hash_hmac('sha512', $webhookPayload, $testWebhookSecret);
+$whTs = gmdate('c');
+$webhookSigV2 = 'sha256=' . hash_hmac('sha256', $whTs . '.' . $webhookPayload, $testWebhookSecret);
+assertCheck("verify->webhook accepts authentic SHA256 signature", $safepay->verify->webhook($webhookPayload, $webhookSig) === true);
+assertCheck("verify->webhook accepts authentic SHA512 signature", $safepay->verify->webhook($webhookPayload, $webhookSig512) === true);
+assertCheck("verify->webhook accepts authentic v2 timestamped signature", $safepay->verify->webhook($webhookPayload, $webhookSigV2, $whTs) === true);
 assertCheck("verify->webhook rejects tampered payload", $safepay->verify->webhook($webhookPayload . 'extra', $webhookSig) === false);
 
 // -----------------------------------------------------------------
@@ -146,10 +151,16 @@ assertCheck("verify->webhook rejects tampered payload", $safepay->verify->webhoo
 // -----------------------------------------------------------------
 echo "\n--- 4. Testing Checkout Page UI & Test Mode Badge ---\n";
 
-// Add an item to cart first so checkout page opens
+// Add an in-stock item to cart first so checkout page opens
 $shop = httpReq('GET', "{$baseUrl}/shop");
-preg_match('/value="([0-9a-f\-]{36})"/', $shop['body'], $mProd);
-$prodId = $mProd[1] ?? 'e1111111-1111-4111-8111-111111111101';
+$prodId = 'e1111111-1111-4111-8111-111111111101';
+$prodList = \App\Repositories\ProductRepository::list(['limit' => 20]);
+foreach ($prodList['products'] ?? [] as $cand) {
+    if ((int)($cand['stock'] ?? $cand['stock_qty'] ?? 0) >= 5) {
+        $prodId = (string)$cand['id'];
+        break;
+    }
+}
 
 $addCart = httpReq('POST', "{$baseUrl}/cart/add", [
     '_csrf'      => $shop['csrf'],
@@ -185,8 +196,9 @@ $orderPost = httpReq('POST', "{$baseUrl}/checkout", [
 ], $checkoutCookie);
 
 assertCheck("Order submission returns HTTP 302 redirect", $orderPost['status'] === 302);
-assertCheck("Order redirects to Safepay hosted checkout URL", str_contains($orderPost['location'], 'https://sandbox.api.getsafepay.com/components'));
+assertCheck("Order redirects to Safepay hosted checkout URL", str_contains($orderPost['location'], 'https://sandbox.api.getsafepay.com/checkout/pay'));
 assertCheck("Redirect URL contains beacon tracker token", str_contains($orderPost['location'], 'beacon=track_'));
+assertCheck("Redirect URL contains clean callback without double query string", str_contains($orderPost['location'], 'redirect_url=' . urlencode(rtrim(str_contains($orderPost['location'], 'localhost') || str_contains($orderPost['location'], '127.0.0.1') ? 'http://127.0.0.1:8080' : Env::get('APP_URL', 'https://glass-cart.onrender.com'), '/') . '/payment/callback/safepay')) || !str_contains(urldecode($orderPost['location']), 'safepay?order_id='));
 assertCheck("Redirect URL contains PKR source and order_id", str_contains($orderPost['location'], 'order_id=ORD-') || str_contains($orderPost['location'], 'order_id=GC-'));
 
 // Extract order_id from redirect URL
@@ -219,6 +231,7 @@ assertCheck("Success callback redirects to /order/success/{order_number}", str_c
 $confirmedOrder = OrderRepository::findByNumber($placedOrderNumber);
 assertCheck("Supabase order payment_status updated to 'paid'", ($confirmedOrder['payment_status'] ?? '') === 'paid');
 assertCheck("Supabase order status updated to 'confirmed'", ($confirmedOrder['status'] ?? '') === 'confirmed');
+assertCheck("Order Notes remain clean of internal tracker/error tags", !str_contains((string)($confirmedOrder['notes'] ?? ''), '[Tracker:') && !str_contains((string)($confirmedOrder['notes'] ?? ''), '[Payment:'));
 
 // Verify order success page displays confirmation & Test Mode badge
 $orderSuccessCookie = !empty($successCallback['cookies']) ? $successCallback['cookies'] : $callbackCookie;
@@ -244,6 +257,11 @@ assertCheck("Unverified callback returns HTTP 302 redirect", $unverifiedCallback
 assertCheck("Unverified callback redirects to /checkout (rejected)", str_contains($unverifiedCallback['location'], '/checkout'));
 $unverifiedOrderCheck = OrderRepository::findByNumber($unverifiedOrderNum);
 assertCheck("Unverified order is NOT marked as paid", ($unverifiedOrderCheck['payment_status'] ?? '') !== 'paid');
+assertCheck("Rejected callback does NOT pollute customer Order Notes with internal error logs", !str_contains((string)($initialOrder['notes'] ?? ''), 'unverified payment token') && !str_contains((string)($unverifiedOrderCheck['notes'] ?? ''), 'unverified payment token'));
+
+// Also test unsigned callback for an unpaid tracker (must be rejected!)
+$unsignedCallback = httpReq('GET', "{$baseUrl}/payment/callback/safepay?order_id=" . urlencode($unverifiedOrderNum) . "&tracker=" . urlencode($unverifiedTracker), null, $callbackCookie);
+assertCheck("Unsigned callback with unpaid tracker redirects to /checkout (rejected)", str_contains($unsignedCallback['location'], '/checkout'));
 
 // -----------------------------------------------------------------
 // 8. Testing Cross-Site POST Return & Tracker Lookup (No Cookies)
@@ -267,8 +285,7 @@ assertCheck("Cross-site POST successfully redirects to /order/success", str_cont
 echo "\n--- 9. Testing Duplicate Order Prevention ---\n";
 // Add item to cart for duplicate test
 $shopDup = httpReq('GET', "{$baseUrl}/shop");
-preg_match('/value="([0-9a-f\-]{36})"/', $shopDup['body'], $mProdDup);
-$prodIdDup = $mProdDup[1] ?? $prodId;
+$prodIdDup = $prodId;
 
 $addDup = httpReq('POST', "{$baseUrl}/cart/add", [
     '_csrf'      => $shopDup['csrf'],
@@ -282,7 +299,7 @@ $checkoutDup = httpReq('GET', "{$baseUrl}/checkout", null, $dupCookie);
 $orderPayload = [
     '_csrf'          => $checkoutDup['csrf'],
     'customer_name'  => 'Duplicate Tester',
-    'email'          => 'duplicate_tester@example.com',
+    'email'          => 'duplicate_tester_' . time() . '@example.com',
     'phone'          => '03009876543',
     'country_code'   => '+92',
     'address_line_1' => '99 Anti-Dup Avenue',
@@ -314,9 +331,13 @@ echo "\n--- 10. Testing Cancelled Payment Handling ---\n";
 $cancelOrderNum = 'GC-CANCEL-' . random_int(10000, 99999);
 OrderRepository::updatePayment($placedOrderNumber, 'failed', 'Testing cancel');
 
-$cancelReq = httpReq('GET', "{$baseUrl}/payment/cancel/safepay?order=" . urlencode($placedOrderNumber), null, $callbackCookie);
+$cancelReq = httpReq('GET', "{$baseUrl}/payment/cancel/safepay?order_id=" . urlencode($placedOrderNumber), null, $callbackCookie);
 assertCheck("Cancel callback returns HTTP 302 redirect", $cancelReq['status'] === 302);
 assertCheck("Cancel callback redirects back to /checkout", str_contains($cancelReq['location'], '/checkout'));
+$afterCancelCookie = !empty($cancelReq['cookies']) ? $cancelReq['cookies'] : $callbackCookie;
+$afterCancelCheckout = httpReq('GET', "{$baseUrl}/checkout", null, $afterCancelCookie);
+assertCheck("After cancel, /checkout opens with restored cart (HTTP 200)", $afterCancelCheckout['status'] === 200);
+assertCheck("After cancel, /checkout does not contain stuck 'Securing Session' text", !str_contains($afterCancelCheckout['body'], 'Securing Session & Redirecting'));
 
 // -----------------------------------------------------------------
 // 11. Test Webhook Verification & Processing
@@ -363,6 +384,16 @@ assertCheck("Reset password page accessible (HTTP 200)", $reset['status'] === 20
 $login = httpReq('GET', "{$baseUrl}/login");
 assertCheck("Direct login page accessible (HTTP 200)", $login['status'] === 200);
 assertCheck("Direct login has no OTP prompt", !str_contains($login['body'], 'Enter Verification Code'));
+
+// Cleanup synthetic test orders so product stock is restored
+foreach ([$placedOrderNumber, $ordNum1] as $cleanupNum) {
+    if (!empty($cleanupNum) && $cleanupNum !== 'ORDER1') {
+        $cleanupOrder = OrderRepository::findByNumber($cleanupNum);
+        if ($cleanupOrder && !empty($cleanupOrder['id'])) {
+            OrderRepository::cancel((string)$cleanupOrder['id']);
+        }
+    }
+}
 
 echo "\n=================================================================\n";
 echo " SAFEPAY INTEGRATION RESULTS: {$passes} PASSED, {$fails} FAILED\n";

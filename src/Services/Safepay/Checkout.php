@@ -16,8 +16,8 @@ final class Checkout
     {
         $env = strtolower(trim((string)($this->config['environment'] ?? 'sandbox')));
         return ($env === 'live' || $env === 'production')
-            ? 'https://www.getsafepay.com/components'
-            : 'https://sandbox.api.getsafepay.com/components';
+            ? 'https://getsafepay.com/checkout/pay'
+            : 'https://sandbox.api.getsafepay.com/checkout/pay';
     }
 
     /**

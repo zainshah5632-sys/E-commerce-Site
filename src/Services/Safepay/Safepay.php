@@ -20,17 +20,19 @@ final class Safepay
 
     public function __construct(array $config = [])
     {
-        $envKey = Env::get('SAFEPAY_PUBLIC_KEY');
-        $settingKey = (string)SettingsRepository::get('safepay_public_key', '');
-        $apiKey = !empty($envKey) ? $envKey : (!empty($settingKey) ? $settingKey : 'sec_sandbox_placeholder_api_key');
+        $isLocal = (Env::get('APP_ENV', 'production') === 'local');
 
-        $envSecret = Env::get('SAFEPAY_SECRET_KEY');
-        $settingSecret = (string)SettingsRepository::get('safepay_secret_key', '');
-        $v1Secret = !empty($envSecret) ? $envSecret : (!empty($settingSecret) ? $settingSecret : 'sandbox_placeholder_v1_secret_key');
+        $envKey = trim((string)(Env::get('SAFEPAY_PUBLIC_KEY') ?? ''));
+        $settingKey = trim((string)SettingsRepository::get('safepay_public_key', ''));
+        $apiKey = $envKey !== '' ? $envKey : ($settingKey !== '' ? $settingKey : ($isLocal ? 'sec_sandbox_placeholder_api_key' : ''));
 
-        $envWh = Env::get('SAFEPAY_WEBHOOK_SECRET');
-        $settingWh = (string)SettingsRepository::get('safepay_webhook_secret', '');
-        $whSecret = !empty($envWh) ? $envWh : (!empty($settingWh) ? $settingWh : $v1Secret);
+        $envSecret = trim((string)(Env::get('SAFEPAY_SECRET_KEY') ?? ''));
+        $settingSecret = trim((string)SettingsRepository::get('safepay_secret_key', ''));
+        $v1Secret = $envSecret !== '' ? $envSecret : ($settingSecret !== '' ? $settingSecret : ($isLocal ? 'sandbox_placeholder_v1_secret_key' : ''));
+
+        $envWh = trim((string)(Env::get('SAFEPAY_WEBHOOK_SECRET') ?? ''));
+        $settingWh = trim((string)SettingsRepository::get('safepay_webhook_secret', ''));
+        $whSecret = $envWh !== '' ? $envWh : ($settingWh !== '' ? $settingWh : $v1Secret);
 
         $this->config = array_merge([
             'environment'   => Env::get('SAFEPAY_ENV', (string)SettingsRepository::get('safepay_env', 'sandbox')),

@@ -586,6 +586,11 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               ><?= e(old('notes')) ?></textarea>
             </div>
 
+            <!-- Client-side Timeout / Redirect Error Alert -->
+            <div id="checkout-client-error" class="alert alert--error hidden rounded-xl p-3 text-xs mb-2" role="alert" style="display: none;">
+              <span id="checkout-client-error-text"></span>
+            </div>
+
             <!-- Place Order CTA Button -->
             <button type="submit" class="checkout-submit-btn" id="checkout-submit-btn">
               <span id="submit-btn-text">Pay Now (<?= money($total) ?>)</span>
@@ -640,16 +645,49 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
               r.addEventListener('change', updatePanes);
             });
 
-            // Prevent duplicate submissions and rapid double-clicking
-            var checkoutForm = document.querySelector('form[action*="/checkout"]');
+            // Prevent duplicate submissions while recovering cleanly from back-navigation or network timeouts
+            var checkoutForm = document.getElementById('checkout-form') || document.querySelector('form[action*="/checkout"]');
             var submitBtn = document.getElementById('checkout-submit-btn');
+            var clientErrBox = document.getElementById('checkout-client-error');
+            var clientErrText = document.getElementById('checkout-client-error-text');
             var isSubmitting = false;
+            var submitTimeoutId = null;
+
+            function resetSubmitState(errorMessage) {
+              isSubmitting = false;
+              if (submitTimeoutId) {
+                clearTimeout(submitTimeoutId);
+                submitTimeoutId = null;
+              }
+              if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.style.opacity = '';
+                submitBtn.style.cursor = '';
+              }
+              updatePanes();
+              if (errorMessage && clientErrBox && clientErrText) {
+                clientErrText.textContent = errorMessage;
+                clientErrBox.classList.remove('hidden');
+                clientErrBox.style.display = 'flex';
+              }
+            }
+
+            window.addEventListener('pageshow', function() {
+              resetSubmitState();
+            });
 
             if (checkoutForm && submitBtn) {
               checkoutForm.addEventListener('submit', function(e) {
+                if (typeof checkoutForm.checkValidity === 'function' && !checkoutForm.checkValidity()) {
+                  return;
+                }
                 if (isSubmitting) {
                   e.preventDefault();
                   return false;
+                }
+                if (clientErrBox) {
+                  clientErrBox.classList.add('hidden');
+                  clientErrBox.style.display = 'none';
                 }
                 isSubmitting = true;
                 submitBtn.disabled = true;
@@ -659,11 +697,14 @@ $selectedPayment = old('payment_method', in_array('cod', $enabledMethods, true) 
                 var val = selected ? selected.value : 'cod';
                 if (btnText) {
                   if (val === 'card') {
-                    btnText.textContent = 'Securing Session & Redirecting to Safepay...';
+                    btnText.textContent = 'Connecting to Safepay Hosted Checkout...';
                   } else {
                     btnText.textContent = 'Processing Order...';
                   }
                 }
+                submitTimeoutId = setTimeout(function() {
+                  resetSubmitState('The payment gateway took too long to respond. Please check your internet connection and click to try again.');
+                }, 25000);
               });
             }
 

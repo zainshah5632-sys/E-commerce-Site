@@ -40,7 +40,7 @@ final class OrderRepository
                 'p_phone'          => $args['phone'],
                 'p_address'        => $safeAddress,
                 'p_payment_method' => ($args['payment_method'] === 'cod') ? 'cod' : 'bank_transfer',
-                'p_notes'          => trim(($args['notes'] ?? '') . "\n[Payment: " . ucfirst($args['payment_method']) . (!empty($args['transaction_id']) ? " | TID: {$args['transaction_id']}" : '') . "]"),
+                'p_notes'          => trim((string)($args['notes'] ?? '')),
                 'p_items'          => $args['items'],
                 'p_shipping_cents' => $args['shipping_cents'],
             ]);
@@ -135,7 +135,7 @@ final class OrderRepository
 
         // Hydrate from shipping_address payment_meta fallback if present
         $addr = is_array($order['shipping_address'] ?? null) ? $order['shipping_address'] : [];
-        if (!empty($addr['payment_meta'])) {
+        if (!empty($addr['payment_meta']) && is_array($addr['payment_meta'])) {
             $meta = $addr['payment_meta'];
             if (!empty($meta['actual_method'])) {
                 $order['payment_method'] = $meta['actual_method'];
@@ -149,11 +149,15 @@ final class OrderRepository
             if (!empty($meta['tracker'])) {
                 $order['transaction_id'] = $meta['tracker'];
             }
+            if (!empty($meta['audit_trail']) && is_array($meta['audit_trail'])) {
+                $order['payment_details'] = ['audit_trail' => $meta['audit_trail']];
+            }
         }
 
         if (!empty($order['notes']) && str_contains($order['notes'], '[Payment: Card]')) {
             $order['payment_method'] = 'card';
         }
+        $order['notes'] = self::sanitizeCustomerNotes((string)($order['notes'] ?? ''));
 
         // Fetch order items
         $itemsRes = $client->get('order_items', [
@@ -166,7 +170,36 @@ final class OrderRepository
     }
 
     /**
-     * Attaches a payment tracker token to an order in Supabase and cache.
+     * Strips internal gateway tags and error logs so Order Notes only displays customer instructions.
+     */
+    public static function sanitizeCustomerNotes(string $notes): string
+    {
+        if ($notes === '') {
+            return '';
+        }
+
+        $lines = preg_split('/\r?\n/', $notes) ?: [];
+        $clean = [];
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '') {
+                continue;
+            }
+            if (preg_match('/^\[(?:Payment|Tracker):/i', $trimmed)) {
+                continue;
+            }
+            if (preg_match('/^\[\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\]\s+(?:Paid|Failed|Rejected|Pending|Refunded):/i', $trimmed)) {
+                continue;
+            }
+            $clean[] = $trimmed;
+        }
+
+        return implode("\n", $clean);
+    }
+
+    /**
+     * Attaches a payment tracker token to an order in Supabase payment_meta and cache.
+     * Never pollutes customer Order Notes.
      */
     public static function attachTracker(string $orderNumber, string $tracker): bool
     {
@@ -175,19 +208,25 @@ final class OrderRepository
             return false;
         }
 
-        $order = self::findByNumber($orderNumber);
-        if (!$order) {
-            return false;
-        }
-
         $client = new Client();
-        $notes = trim((string)($order['notes'] ?? ''));
-        $trackerTag = "[Tracker: {$cleanTracker}]";
-        if (!str_contains($notes, $cleanTracker)) {
-            $notes = ($notes !== '') ? ($notes . "\n" . $trackerTag) : $trackerTag;
+        $resRaw = $client->get('orders', [
+            'order_number' => 'eq.' . $orderNumber,
+            'select'       => 'id,order_number,shipping_address',
+            'limit'        => '1',
+        ], ['single' => true]);
+
+        $addr = ($resRaw->ok && is_array($resRaw->data['shipping_address'] ?? null))
+            ? $resRaw->data['shipping_address']
+            : [];
+
+        if (empty($addr)) {
+            $order = self::findByNumber($orderNumber);
+            if (!$order) {
+                return false;
+            }
+            $addr = is_array($order['shipping_address'] ?? null) ? $order['shipping_address'] : [];
         }
 
-        $addr = is_array($order['shipping_address'] ?? null) ? $order['shipping_address'] : [];
         if (!isset($addr['payment_meta']) || !is_array($addr['payment_meta'])) {
             $addr['payment_meta'] = [];
         }
@@ -195,7 +234,6 @@ final class OrderRepository
         $addr['payment_meta']['actual_method'] = 'card';
 
         $payload = [
-            'notes'            => $notes,
             'shipping_address' => $addr,
             'updated_at'       => date('c'),
         ];
@@ -205,8 +243,9 @@ final class OrderRepository
         Cache::set('safepay_tracker_' . $cleanTracker, $orderNumber, 86400);
         $local = Cache::remember('local_order_' . $orderNumber, 3600, static fn() => null);
         if (is_array($local)) {
-            $local['notes'] = $notes;
             $local['shipping_address'] = $addr;
+            $local['transaction_id'] = $cleanTracker;
+            $local['payment_method'] = 'card';
             Cache::set('local_order_' . $orderNumber, $local, 3600);
         }
 
@@ -232,21 +271,32 @@ final class OrderRepository
             }
         }
 
-        // 2. Query Supabase orders table by notes containing tracker token
         $client = new Client();
+
+        // 2. Query Supabase orders table by JSONB shipping_address->payment_meta->>tracker
         $res = $client->get('orders', [
-            'notes'  => 'ilike.*' . $cleanTracker . '*',
-            'select' => 'id,order_number,user_id,email,customer_name,phone,shipping_address,payment_method,payment_status,status,subtotal_cents,shipping_cents,total_cents,notes,created_at,updated_at',
+            'shipping_address->payment_meta->>tracker' => 'eq.' . $cleanTracker,
+            'select' => 'order_number',
             'limit'  => '1',
         ]);
 
-        if ($res->ok && is_array($res->data) && !empty($res->data[0])) {
-            $order = $res->data[0];
-            $orderNum = (string)($order['order_number'] ?? '');
-            if ($orderNum !== '') {
-                Cache::set('safepay_tracker_' . $cleanTracker, $orderNum, 86400);
-                return self::findByNumber($orderNum);
-            }
+        if ($res->ok && is_array($res->data) && !empty($res->data[0]['order_number'])) {
+            $orderNum = (string)$res->data[0]['order_number'];
+            Cache::set('safepay_tracker_' . $cleanTracker, $orderNum, 86400);
+            return self::findByNumber($orderNum);
+        }
+
+        // 3. Legacy fallback: query orders where notes stored [Tracker: ...]
+        $resLegacy = $client->get('orders', [
+            'notes'  => 'ilike.*' . $cleanTracker . '*',
+            'select' => 'order_number',
+            'limit'  => '1',
+        ]);
+
+        if ($resLegacy->ok && is_array($resLegacy->data) && !empty($resLegacy->data[0]['order_number'])) {
+            $orderNum = (string)$resLegacy->data[0]['order_number'];
+            Cache::set('safepay_tracker_' . $cleanTracker, $orderNum, 86400);
+            return self::findByNumber($orderNum);
         }
 
         return null;
@@ -278,7 +328,7 @@ final class OrderRepository
     {
         $client = new Client();
         $query = [
-            'select' => 'id,order_number,customer_name,email,phone,status,payment_status,payment_method,total_cents,notes,created_at',
+            'select' => 'id,order_number,customer_name,email,phone,status,payment_status,payment_method,shipping_address,total_cents,notes,created_at',
             'order'  => 'created_at.desc',
             'limit'  => (string)$perPage,
             'offset' => (string)(($page - 1) * $perPage),
@@ -294,7 +344,7 @@ final class OrderRepository
 
         if (!empty($filters['payment_method'])) {
             if ($filters['payment_method'] === 'card') {
-                $query['or'] = "(payment_method.eq.card,notes.ilike.*[Payment: Card]*)";
+                $query['or'] = "(payment_method.eq.card,shipping_address->payment_meta->>actual_method.eq.card,notes.ilike.*[Payment: Card]*)";
             } else {
                 $query['payment_method'] = 'eq.' . $filters['payment_method'];
             }
@@ -311,9 +361,13 @@ final class OrderRepository
         $res = $client->get('orders', $query, ['count' => true]);
         $orders = ($res->ok && is_array($res->data)) ? $res->data : [];
         foreach ($orders as &$ord) {
-            if (isset($ord['notes']) && str_contains($ord['notes'], '[Payment: Card]')) {
+            $metaMethod = $ord['shipping_address']['payment_meta']['actual_method'] ?? null;
+            if (is_string($metaMethod) && $metaMethod !== '') {
+                $ord['payment_method'] = $metaMethod;
+            } elseif (isset($ord['notes']) && str_contains($ord['notes'], '[Payment: Card]')) {
                 $ord['payment_method'] = 'card';
             }
+            $ord['notes'] = self::sanitizeCustomerNotes((string)($ord['notes'] ?? ''));
         }
         unset($ord);
         $total = $res->count ?? count($orders);
@@ -361,11 +415,26 @@ final class OrderRepository
             'updated_at'     => date('c'),
         ];
 
+        $updatedAddr = null;
         if ($adminNotes !== null && $adminNotes !== '') {
             $existing = self::findByNumber($orderNumber);
-            $existingNotes = trim((string)($existing['notes'] ?? ''));
-            $noteLine = '[' . date('Y-m-d H:i:s') . '] ' . ucfirst($newPaymentStatus) . ': ' . $adminNotes;
-            $payload['notes'] = ($existingNotes !== '') ? ($existingNotes . "\n" . $noteLine) : $noteLine;
+            $addr = is_array($existing['shipping_address'] ?? null) ? $existing['shipping_address'] : [];
+            if (!isset($addr['payment_meta']) || !is_array($addr['payment_meta'])) {
+                $addr['payment_meta'] = [];
+            }
+            if (!isset($addr['payment_meta']['audit_trail']) || !is_array($addr['payment_meta']['audit_trail'])) {
+                $addr['payment_meta']['audit_trail'] = [];
+            }
+            $addr['payment_meta']['audit_trail'][] = [
+                'status'    => $newPaymentStatus,
+                'notes'     => $adminNotes,
+                'timestamp' => date('c'),
+            ];
+            if (count($addr['payment_meta']['audit_trail']) > 20) {
+                $addr['payment_meta']['audit_trail'] = array_slice($addr['payment_meta']['audit_trail'], -20);
+            }
+            $payload['shipping_address'] = $addr;
+            $updatedAddr = $addr;
         }
 
         $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], $payload);
@@ -374,9 +443,68 @@ final class OrderRepository
         if (is_array($local)) {
             $local['payment_status'] = $newPaymentStatus;
             $local['updated_at'] = date('c');
-            if (!empty($payload['notes'])) {
-                $local['notes'] = $payload['notes'];
+            if ($updatedAddr !== null) {
+                $local['shipping_address'] = $updatedAddr;
+                $local['payment_details'] = ['audit_trail' => $updatedAddr['payment_meta']['audit_trail'] ?? []];
             }
+            Cache::set('local_order_' . $orderNumber, $local, 3600);
+        }
+
+        return $res->ok;
+    }
+
+    /**
+     * Appends a payment gateway audit entry to shipping_address->payment_meta without polluting Order Notes.
+     */
+    public static function addPaymentAudit(
+        string $orderNumber,
+        string $status,
+        ?string $notes = null,
+        ?string $transactionId = null,
+        ?string $method = null
+    ): bool {
+        $existing = self::findByNumber($orderNumber);
+        if (!$existing) {
+            return false;
+        }
+
+        $addr = is_array($existing['shipping_address'] ?? null) ? $existing['shipping_address'] : [];
+        if (!isset($addr['payment_meta']) || !is_array($addr['payment_meta'])) {
+            $addr['payment_meta'] = [];
+        }
+        if ($method !== null && $method !== '') {
+            $addr['payment_meta']['actual_method'] = $method;
+        }
+        if ($transactionId !== null && $transactionId !== '') {
+            $addr['payment_meta']['transaction_id'] = $transactionId;
+        }
+        if (!isset($addr['payment_meta']['audit_trail']) || !is_array($addr['payment_meta']['audit_trail'])) {
+            $addr['payment_meta']['audit_trail'] = [];
+        }
+        if ($notes !== null && $notes !== '') {
+            $addr['payment_meta']['audit_trail'][] = [
+                'status'    => $status,
+                'notes'     => $notes,
+                'timestamp' => date('c'),
+            ];
+            if (count($addr['payment_meta']['audit_trail']) > 20) {
+                $addr['payment_meta']['audit_trail'] = array_slice($addr['payment_meta']['audit_trail'], -20);
+            }
+        }
+
+        $client = new Client();
+        $res = $client->update('orders', ['order_number' => 'eq.' . $orderNumber], [
+            'shipping_address' => $addr,
+            'updated_at'       => date('c'),
+        ]);
+
+        $local = Cache::remember('local_order_' . $orderNumber, 3600, static fn() => null);
+        if (is_array($local)) {
+            $local['shipping_address'] = $addr;
+            if ($transactionId !== null && $transactionId !== '') {
+                $local['transaction_id'] = $transactionId;
+            }
+            $local['payment_details'] = ['audit_trail' => $addr['payment_meta']['audit_trail'] ?? []];
             Cache::set('local_order_' . $orderNumber, $local, 3600);
         }
 
