@@ -67,6 +67,11 @@ final class WebhookController
 
     public function jazzcash(Request $request): Response
     {
+        $textHeaders = ['Content-Type' => 'text/plain; charset=UTF-8'];
+        if (!PaymentService::isJazzCashConfigured()) {
+            return new Response('pp_ResponseCode=199&pp_ResponseMessage=Gateway Disabled', 410, $textHeaders);
+        }
+
         $params = $_POST;
         if (empty($params)) {
             $raw = (string)file_get_contents('php://input');
@@ -81,16 +86,25 @@ final class WebhookController
         Logger::info('JazzCash IPN Received', ['order' => $orderNumber, 'code' => $responseCode, 'tx' => $txnRefNo]);
 
         if ($orderNumber === '') {
-            return Response::text('pp_ResponseCode=199&pp_ResponseMessage=Missing Bill Reference', 400);
+            return new Response('pp_ResponseCode=199&pp_ResponseMessage=Missing Bill Reference', 400, $textHeaders);
         }
 
         // Verify cryptographic hash
         if (!PaymentService::verifyJazzCashHash($params)) {
             Logger::warning('JazzCash IPN Hash Mismatch', ['order' => $orderNumber]);
-            return Response::text('pp_ResponseCode=199&pp_ResponseMessage=Hash Verification Failed', 400);
+            return new Response('pp_ResponseCode=199&pp_ResponseMessage=Hash Verification Failed', 403, $textHeaders);
         }
 
-        if ($responseCode === '000') {
+        $order = OrderRepository::findByNumber($orderNumber);
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_JAZZCASH) {
+            return new Response('pp_ResponseCode=199&pp_ResponseMessage=Order Not Found', 404, $textHeaders);
+        }
+
+        if (($order['payment_status'] ?? '') === 'paid') {
+            return new Response('pp_ResponseCode=000&pp_ResponseMessage=Success', 200, $textHeaders);
+        }
+
+        if ($responseCode === '000' && abs((int)($order['total_cents'] ?? 0) - $amountCents) <= 100) {
             OrderRepository::updatePayment($orderNumber, 'paid', "JazzCash verified online settlement ({$txnRefNo})");
             PaymentService::recordTransaction(
                 $orderNumber,
@@ -116,33 +130,52 @@ final class WebhookController
             );
         }
 
-        return Response::text('pp_ResponseCode=000&pp_ResponseMessage=Success');
+        return new Response('pp_ResponseCode=000&pp_ResponseMessage=Success', 200, $textHeaders);
     }
 
     public function jazzcashCallback(Request $request): Response
     {
+        $session = Session::instance();
+        if (!PaymentService::isJazzCashConfigured()) {
+            $session->flash('error', 'JazzCash payment gateway is currently disabled.');
+            return Response::redirect('/checkout');
+        }
+
         $params = array_merge($_GET, $_POST);
         $orderNumber = (string)($params['pp_BillReference'] ?? $request->query('order', ''));
         $responseCode = (string)($params['pp_ResponseCode'] ?? '');
         $txnRefNo = (string)($params['pp_TxnRefNo'] ?? '');
-        $msg = (string)($params['pp_ResponseMessage'] ?? 'Transaction completed');
+        $amountCents = (int)($params['pp_Amount'] ?? 0);
 
-        $session = Session::instance();
+        // Enforce cryptographic HMAC hash verification on JazzCash return callback
+        if ($orderNumber === '' || !PaymentService::verifyJazzCashHash($params)) {
+            Logger::warning('JazzCash Callback Hash Verification Failed', ['order' => $orderNumber]);
+            $session->flash('error', 'JazzCash payment signature verification failed.');
+            return Response::redirect('/checkout');
+        }
 
-        if ($responseCode === '000' && !empty($orderNumber)) {
-            OrderRepository::updatePayment($orderNumber, 'paid', "JazzCash settlement approved ({$txnRefNo})");
+        $order = OrderRepository::findByNumber($orderNumber);
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_JAZZCASH) {
+            $session->flash('error', 'Order not found for JazzCash confirmation.');
+            return Response::redirect('/checkout');
+        }
+
+        if ($responseCode === '000' && abs((int)($order['total_cents'] ?? 0) - $amountCents) <= 100) {
+            if (($order['payment_status'] ?? '') !== 'paid') {
+                OrderRepository::updatePayment($orderNumber, 'paid', "JazzCash verified online settlement ({$txnRefNo})");
+            }
             $session->set('last_order', $orderNumber);
             $session->flash('success', 'Your JazzCash payment was approved successfully!');
             return Response::redirect("/order/success/{$orderNumber}");
         }
 
-        if ($responseCode === '124' && !empty($orderNumber)) {
+        if ($responseCode === '124') {
             $session->set('last_order', $orderNumber);
             $session->flash('info', 'Your payment is awaiting MPIN approval on your mobile handset.');
             return Response::redirect("/order/success/{$orderNumber}");
         }
 
-        $session->flash('error', "JazzCash payment was not completed: {$msg}");
+        $session->flash('error', 'JazzCash payment was not completed.');
         return Response::redirect('/checkout');
     }
 
@@ -152,21 +185,36 @@ final class WebhookController
 
     public function easypaisa(Request $request): Response
     {
+        if (!PaymentService::isEasypaisaConfigured()) {
+            return Response::json(['error' => 'Easypaisa gateway is disabled.'], 410);
+        }
+
+        $raw = (string)file_get_contents('php://input');
         $params = $_POST;
-        if (empty($params)) {
-            $raw = (string)file_get_contents('php://input');
+        if (empty($params) && $raw !== '') {
             $params = json_decode($raw, true) ?: [];
+        }
+
+        $sigHeader = (string)($request->header('X-Easypaisa-Signature') ?? ($request->header('X-Signature') ?? ''));
+        if (!PaymentService::verifyEasypaisaSignature($params, $raw, $sigHeader)) {
+            Logger::warning('Easypaisa IPN signature verification rejected');
+            return Response::json(['error' => 'Invalid webhook signature.'], 403);
         }
 
         $orderNumber = (string)($params['orderId'] ?? ($params['order_id'] ?? ''));
         $responseCode = (string)($params['responseCode'] ?? ($params['status'] ?? ''));
         $txnId = (string)($params['transactionId'] ?? ('EP-' . time()));
-        $amount = (int)(((float)($params['transactionAmount'] ?? 0)) * 100);
+        $amount = (int)round(((float)($params['transactionAmount'] ?? 0)) * 100);
 
         Logger::info('Easypaisa IPN Received', ['order' => $orderNumber, 'code' => $responseCode, 'tx' => $txnId]);
 
-        if (!empty($orderNumber)) {
-            if ($responseCode === '0000' || strtolower($responseCode) === 'paid') {
+        $order = $orderNumber !== '' ? OrderRepository::findByNumber($orderNumber) : null;
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_EASYPAISA) {
+            return Response::json(['error' => 'Order not found.'], 404);
+        }
+
+        if (($order['payment_status'] ?? '') !== 'paid') {
+            if (($responseCode === '0000' || strtolower($responseCode) === 'paid') && abs((int)($order['total_cents'] ?? 0) - $amount) <= 100) {
                 OrderRepository::updatePayment($orderNumber, 'paid', "Easypaisa verified online settlement ({$txnId})");
                 PaymentService::recordTransaction(
                     $orderNumber,
@@ -188,15 +236,33 @@ final class WebhookController
 
     public function easypaisaCallback(Request $request): Response
     {
+        $session = Session::instance();
+        if (!PaymentService::isEasypaisaConfigured()) {
+            $session->flash('error', 'Easypaisa payment gateway is currently disabled.');
+            return Response::redirect('/checkout');
+        }
+
         $params = array_merge($_GET, $_POST);
         $orderNumber = (string)($params['orderId'] ?? ($params['order_number'] ?? ''));
         $responseCode = (string)($params['responseCode'] ?? ($params['status'] ?? ''));
         $txnId = (string)($params['transactionId'] ?? '');
 
-        $session = Session::instance();
+        if ($orderNumber === '' || !PaymentService::verifyEasypaisaSignature($params)) {
+            Logger::warning('Easypaisa Callback signature rejected', ['order' => $orderNumber]);
+            $session->flash('error', 'Easypaisa payment signature verification failed.');
+            return Response::redirect('/checkout');
+        }
 
-        if (($responseCode === '0000' || strtolower($responseCode) === 'paid') && !empty($orderNumber)) {
-            OrderRepository::updatePayment($orderNumber, 'paid', "Easypaisa settlement approved ({$txnId})");
+        $order = OrderRepository::findByNumber($orderNumber);
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_EASYPAISA) {
+            $session->flash('error', 'Order not found for Easypaisa confirmation.');
+            return Response::redirect('/checkout');
+        }
+
+        if ($responseCode === '0000' || strtolower($responseCode) === 'paid') {
+            if (($order['payment_status'] ?? '') !== 'paid') {
+                OrderRepository::updatePayment($orderNumber, 'paid', "Easypaisa verified settlement ({$txnId})");
+            }
             $session->set('last_order', $orderNumber);
             $session->flash('success', 'Your Easypaisa payment has been confirmed!');
             return Response::redirect("/order/success/{$orderNumber}");
@@ -212,21 +278,35 @@ final class WebhookController
 
     public function payfast(Request $request): Response
     {
+        if (!PaymentService::isPayFastConfigured()) {
+            return Response::json(['error' => 'PayFast gateway is disabled.'], 410);
+        }
+
         $params = $_POST;
         if (empty($params)) {
             $raw = (string)file_get_contents('php://input');
             $params = json_decode($raw, true) ?: [];
         }
 
+        if (!PaymentService::verifyPayFastSignature($params)) {
+            Logger::warning('PayFast IPN signature verification rejected');
+            return Response::json(['error' => 'Invalid PayFast signature.'], 403);
+        }
+
         $orderNumber = (string)($params['basket_id'] ?? '');
         $errCode = (string)($params['err_code'] ?? '');
         $txnId = (string)($params['transaction_id'] ?? '');
-        $amount = (int)(((float)($params['txnamt'] ?? 0)) * 100);
+        $amount = (int)round(((float)($params['txnamt'] ?? 0)) * 100);
 
         Logger::info('PayFast IPN Received', ['order' => $orderNumber, 'err_code' => $errCode, 'tx' => $txnId]);
 
-        if (!empty($orderNumber)) {
-            if ($errCode === '000') {
+        $order = $orderNumber !== '' ? OrderRepository::findByNumber($orderNumber) : null;
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_BANK) {
+            return Response::json(['error' => 'Order not found.'], 404);
+        }
+
+        if (($order['payment_status'] ?? '') !== 'paid') {
+            if ($errCode === '000' && abs((int)($order['total_cents'] ?? 0) - $amount) <= 100) {
                 OrderRepository::updatePayment($orderNumber, 'paid', "Bank/Raast verified settlement via PayFast ({$txnId})");
                 PaymentService::recordTransaction(
                     $orderNumber,
@@ -248,15 +328,33 @@ final class WebhookController
 
     public function payfastCallback(Request $request): Response
     {
+        $session = Session::instance();
+        if (!PaymentService::isPayFastConfigured()) {
+            $session->flash('error', 'PayFast payment gateway is currently disabled.');
+            return Response::redirect('/checkout');
+        }
+
         $params = array_merge($_GET, $_POST);
         $orderNumber = (string)($params['basket_id'] ?? '');
         $errCode = (string)($params['err_code'] ?? '');
         $txnId = (string)($params['transaction_id'] ?? '');
 
-        $session = Session::instance();
+        if ($orderNumber === '' || !PaymentService::verifyPayFastSignature($params)) {
+            Logger::warning('PayFast Callback signature rejected', ['order' => $orderNumber]);
+            $session->flash('error', 'Bank / Raast payment signature verification failed.');
+            return Response::redirect('/checkout');
+        }
 
-        if ($errCode === '000' && !empty($orderNumber)) {
-            OrderRepository::updatePayment($orderNumber, 'paid', "Online Bank/Raast settlement approved ({$txnId})");
+        $order = OrderRepository::findByNumber($orderNumber);
+        if (!$order || ($order['payment_method'] ?? '') !== PaymentService::METHOD_BANK) {
+            $session->flash('error', 'Order not found for Bank / Raast confirmation.');
+            return Response::redirect('/checkout');
+        }
+
+        if ($errCode === '000') {
+            if (($order['payment_status'] ?? '') !== 'paid') {
+                OrderRepository::updatePayment($orderNumber, 'paid', "Verified Bank/Raast settlement ({$txnId})");
+            }
             $session->set('last_order', $orderNumber);
             $session->flash('success', 'Your bank transfer / Raast payment was verified successfully!');
             return Response::redirect("/order/success/{$orderNumber}");

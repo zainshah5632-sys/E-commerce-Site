@@ -165,6 +165,7 @@ final class PaymentService
             CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
             CURLOPT_TIMEOUT        => 20,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
 
         $raw = curl_exec($ch);
@@ -248,6 +249,99 @@ final class PaymentService
         return hash_equals(strtoupper($calculated), strtoupper($receivedHash));
     }
 
+    /**
+     * Checks whether Easypaisa merchant credentials are configured.
+     */
+    public static function isEasypaisaConfigured(): bool
+    {
+        $storeId = trim((string)SettingsRepository::get('easypaisa_store_id', Env::get('EASYPAISA_STORE_ID', '')));
+        $hashKey = trim((string)SettingsRepository::get('easypaisa_hash_key', Env::get('EASYPAISA_HASH_KEY', '')));
+        return $storeId !== '' && $hashKey !== '';
+    }
+
+    /**
+     * Checks whether JazzCash merchant credentials are configured.
+     */
+    public static function isJazzCashConfigured(): bool
+    {
+        $merchantId = trim((string)SettingsRepository::get('jazzcash_merchant_id', Env::get('JAZZCASH_MERCHANT_ID', '')));
+        $password = trim((string)SettingsRepository::get('jazzcash_password', Env::get('JAZZCASH_PASSWORD', '')));
+        $salt = trim((string)SettingsRepository::get('jazzcash_integrity_salt', Env::get('JAZZCASH_INTEGRITY_SALT', '')));
+        return $merchantId !== '' && $password !== '' && $salt !== '';
+    }
+
+    /**
+     * Checks whether PayFast merchant credentials are configured.
+     */
+    public static function isPayFastConfigured(): bool
+    {
+        $merchantId = trim((string)SettingsRepository::get('payfast_merchant_id', Env::get('PAYFAST_MERCHANT_ID', '')));
+        $securedKey = trim((string)SettingsRepository::get('payfast_secured_key', Env::get('PAYFAST_SECURED_KEY', '')));
+        return $merchantId !== '' && $securedKey !== '';
+    }
+
+    /**
+     * Verifies Easypaisa HMAC-SHA256 webhook/callback signature using configured hash key.
+     */
+    public static function verifyEasypaisaSignature(array $params, string $rawPayload = '', string $sigHeader = ''): bool
+    {
+        $hashKey = trim((string)SettingsRepository::get('easypaisa_hash_key', Env::get('EASYPAISA_HASH_KEY', '')));
+        if ($hashKey === '') {
+            return false;
+        }
+
+        // 1. Check HMAC-SHA256 signature header over raw JSON/form body when provided
+        $headerSig = trim($sigHeader);
+        if ($headerSig !== '' && $rawPayload !== '') {
+            $expectedRaw = hash_hmac('sha256', $rawPayload, $hashKey);
+            if (hash_equals(strtolower($expectedRaw), strtolower($headerSig))) {
+                return true;
+            }
+        }
+
+        // 2. Check signed form/query parameter (encryptedHashRequest / secureHash / signature)
+        $receivedHash = trim((string)($params['secureHash'] ?? ($params['encryptedHashRequest'] ?? ($params['signature'] ?? ''))));
+        if ($receivedHash === '') {
+            return false;
+        }
+
+        $orderId = (string)($params['orderId'] ?? ($params['order_id'] ?? ($params['order_number'] ?? '')));
+        $status = (string)($params['responseCode'] ?? ($params['status'] ?? ''));
+        $amount = (string)($params['transactionAmount'] ?? ($params['amount'] ?? ''));
+        if ($orderId === '' || $status === '') {
+            return false;
+        }
+
+        $canonical = "{$orderId}&{$amount}&{$status}";
+        $expectedParam = hash_hmac('sha256', $canonical, $hashKey);
+        return hash_equals(strtolower($expectedParam), strtolower($receivedHash));
+    }
+
+    /**
+     * Verifies PayFast SBP validation_hash on IPN/return callbacks using configured secured key.
+     */
+    public static function verifyPayFastSignature(array $params): bool
+    {
+        $merchantId = trim((string)SettingsRepository::get('payfast_merchant_id', Env::get('PAYFAST_MERCHANT_ID', '')));
+        $securedKey = trim((string)SettingsRepository::get('payfast_secured_key', Env::get('PAYFAST_SECURED_KEY', '')));
+        if ($merchantId === '' || $securedKey === '') {
+            return false;
+        }
+
+        $receivedHash = trim((string)($params['validation_hash'] ?? ($params['signature'] ?? '')));
+        $basketId = trim((string)($params['basket_id'] ?? ''));
+        $errCode = trim((string)($params['err_code'] ?? ''));
+        if ($receivedHash === '' || $basketId === '' || $errCode === '') {
+            return false;
+        }
+
+        $payloadStr = "{$basketId}|{$securedKey}|{$merchantId}|{$errCode}";
+        $expectedSha256 = hash('sha256', $payloadStr);
+        $expectedHmac = hash_hmac('sha256', $payloadStr, $securedKey);
+        return hash_equals(strtolower($expectedSha256), strtolower($receivedHash))
+            || hash_equals(strtolower($expectedHmac), strtolower($receivedHash));
+    }
+
     // =========================================================================
     // EASYPAISA AUTOMATED GATEWAY (DIRECT MA API & APP PUSH)
     // =========================================================================
@@ -303,6 +397,7 @@ final class PaymentService
             ],
             CURLOPT_TIMEOUT        => 20,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
 
         $raw = curl_exec($ch);
@@ -377,14 +472,20 @@ final class PaymentService
 
         $baseUrl = ($mode === 'live') ? 'https://ipg.apps.net.pk' : 'https://ipgtest.apps.net.pk';
 
-        // Step 1: Request Access Token
-        $tokenUrl = "{$baseUrl}/api/GetAccessToken?merchant_id=" . urlencode($merchantId) . "&secured_key=" . urlencode($securedKey);
+        // Step 1: Request Access Token via POST body (never expose secured_key in URL query string)
+        $tokenUrl = "{$baseUrl}/api/GetAccessToken";
         $ch = curl_init($tokenUrl);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => http_build_query([
+                'merchant_id' => $merchantId,
+                'secured_key' => $securedKey,
+            ]),
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/x-www-form-urlencoded'],
             CURLOPT_TIMEOUT        => 15,
             CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
         ]);
         $tokenRaw = curl_exec($ch);
         curl_close($ch);
