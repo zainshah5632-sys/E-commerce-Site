@@ -130,7 +130,7 @@ final class ProfileRepository
         }
 
         if (!empty($filters['q'])) {
-            $clean = preg_replace('/[,()*%\\\\]/', '', (string)$filters['q']);
+            $clean = preg_replace('/[,()*%\\\\:]/', '', (string)$filters['q']);
             $clean = mb_substr(trim($clean ?? ''), 0, 60);
             if ($clean !== '') {
                 $query['or'] = "(full_name.ilike.*{$clean}*,email.ilike.*{$clean}*,username.ilike.*{$clean}*)";

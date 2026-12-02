@@ -351,7 +351,7 @@ final class OrderRepository
         }
 
         if (!empty($filters['q'])) {
-            $clean = preg_replace('/[,()*%\\\\]/', '', (string)$filters['q']);
+            $clean = preg_replace('/[,()*%\\\\:]/', '', (string)$filters['q']);
             $clean = mb_substr(trim($clean ?? ''), 0, 60);
             if ($clean !== '') {
                 $query['or'] = "(order_number.ilike.*{$clean}*,email.ilike.*{$clean}*,customer_name.ilike.*{$clean}*)";

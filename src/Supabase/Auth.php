@@ -7,6 +7,7 @@ use App\Core\Cache;
 use App\Core\Env;
 use App\Core\Logger;
 use App\Core\RolePermissions;
+use App\Core\Session;
 use App\Repositories\ProfileRepository;
 
 final class Auth
@@ -226,54 +227,6 @@ final class Auth
         }
 
         if (!$res->ok || !is_array($res->data) || empty($res->data['user']['id'])) {
-
-            // Local fallback authentication when database service is unreachable
-            if ($res->status === 0 && Env::get('APP_ENV') === 'local') {
-                if ($cleanEmail === 'admin@glasscart.local' || $cleanEmail === 'admin') {
-                    return [
-                        'ok'   => true,
-                        'user' => [
-                            'uid'         => 'admin-local-0001',
-                            'email'       => 'admin@glasscart.local',
-                            'name'        => 'Admin User',
-                            'role'        => 'admin',
-                            'staff_role'  => 'super_admin',
-                            'permissions' => RolePermissions::ROLE_DEFAULTS['super_admin'],
-                        ],
-                    ];
-                }
-
-                $cachedProfile = ProfileRepository::findByEmail($cleanEmail);
-                if ($cachedProfile !== null) {
-                    $cachedUid = (string)$cachedProfile['id'];
-                    $cachedRole = (string)($cachedProfile['role'] ?? 'customer');
-                    $access = $this->getUserAccessState($cachedUid, $cachedRole);
-                    if (!empty($access['blocked'])) {
-                        return [
-                            'ok'      => false,
-                            'blocked' => true,
-                            'error'   => 'Your account has been suspended by an administrator. Please contact support.',
-                        ];
-                    }
-                    return [
-                        'ok'   => true,
-                        'user' => [
-                            'uid'         => $cachedUid,
-                            'email'       => (string)($cachedProfile['email'] ?? $cleanEmail),
-                            'name'        => (string)($cachedProfile['full_name'] ?? 'Customer'),
-                            'role'        => $cachedRole,
-                            'staff_role'  => $access['staff_role'],
-                            'permissions' => $access['permissions'],
-                        ],
-                    ];
-                }
-
-                return [
-                    'ok'    => false,
-                    'error' => 'Database service is unreachable. If your Supabase project is paused, please resume it in your Supabase dashboard.',
-                ];
-            }
-
             if ($res->status === 0) {
                 return [
                     'ok'    => false,
@@ -353,6 +306,9 @@ final class Auth
 
         $body = json_encode($attributes);
         $res = $this->client->execute('PUT', $url, $headers, $body !== false ? $body : '{}');
+        if ($res->ok && !empty($attributes['password'])) {
+            Session::revokeAllForUser($uid);
+        }
         return $res->ok;
     }
 
@@ -962,22 +918,8 @@ final class Auth
      */
     public function getUserAccessState(string $uid, ?string $profileRole = null): array
     {
-        if ($uid === 'admin-local-0001') {
-            return [
-                'blocked'         => false,
-                'banned_until'    => null,
-                'staff_role'      => 'super_admin',
-                'permissions'     => RolePermissions::ROLE_DEFAULTS['super_admin'],
-                'last_sign_in_at' => null,
-            ];
-        }
-
         $cached = Cache::get('user_access_' . $uid);
         if (is_array($cached) && array_key_exists('blocked', $cached)) {
-            if ($profileRole === 'admin' && (($cached['staff_role'] ?? 'customer') === 'customer')) {
-                $cached['staff_role'] = 'super_admin';
-                $cached['permissions'] = RolePermissions::ROLE_DEFAULTS['super_admin'];
-            }
             return $cached;
         }
 
@@ -988,12 +930,22 @@ final class Auth
             return $state;
         }
 
-        $defaultRole = ($profileRole === 'admin') ? 'super_admin' : 'customer';
+        // Fail closed for admin accounts when Supabase Auth cannot verify staff metadata
+        if ($profileRole === 'admin') {
+            return [
+                'blocked'         => true,
+                'banned_until'    => null,
+                'staff_role'      => 'support',
+                'permissions'     => [],
+                'last_sign_in_at' => null,
+            ];
+        }
+
         return [
             'blocked'         => false,
             'banned_until'    => null,
-            'staff_role'      => $defaultRole,
-            'permissions'     => $defaultRole === 'super_admin' ? RolePermissions::ROLE_DEFAULTS['super_admin'] : [],
+            'staff_role'      => 'customer',
+            'permissions'     => [],
             'last_sign_in_at' => null,
         ];
     }
@@ -1022,8 +974,11 @@ final class Auth
         $current['blocked'] = $blocked;
         $current['banned_until'] = $blocked ? gmdate('c', time() + 86400 * 3650) : null;
         Cache::set('user_access_' . $uid, $current, 2592000);
+        if ($blocked) {
+            Session::revokeAllForUser($uid);
+        }
 
-        return $ok || Env::get('APP_ENV') === 'local';
+        return $ok;
     }
 
     /**
@@ -1051,8 +1006,9 @@ final class Auth
         $current['staff_role'] = $cleanRole;
         $current['permissions'] = $normalizedPerms;
         Cache::set('user_access_' . $uid, $current, 2592000);
+        Session::revokeAllForUser($uid);
 
-        return $ok || Env::get('APP_ENV') === 'local';
+        return $ok;
     }
 }
 

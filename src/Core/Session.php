@@ -7,6 +7,7 @@ final class Session
 {
     private const COOKIE_NAME = 'gc_s';
     private const MAX_LIFETIME = 604800; // 7 days in seconds
+    private const ADMIN_MAX_LIFETIME = 28800; // 8 hours for privileged admin sessions
     private const MAX_COOKIE_BYTES = 3800;
 
     private static ?self $instance = null;
@@ -33,9 +34,26 @@ final class Session
         if ($rawCookie !== null && is_string($rawCookie) && $rawCookie !== '') {
             $decrypted = $this->decrypt($rawCookie);
             if ($decrypted !== null && is_array($decrypted)) {
-                $iat = $decrypted['iat'] ?? 0;
-                if ((time() - $iat) <= self::MAX_LIFETIME) {
-                    $this->data = $decrypted;
+                $iat = (int)($decrypted['iat'] ?? 0);
+                $maxAge = (($decrypted['role'] ?? '') === 'admin') ? self::ADMIN_MAX_LIFETIME : self::MAX_LIFETIME;
+                if ((time() - $iat) <= $maxAge) {
+                    $sid = (string)($decrypted['sid'] ?? '');
+                    $uid = (string)($decrypted['uid'] ?? '');
+                    $authAt = (int)($decrypted['auth_at'] ?? $iat);
+                    $isRevoked = ($sid !== '' && Cache::get('revoked_sid_' . $sid) !== null);
+                    if (!$isRevoked && $uid !== '') {
+                        $revokedBefore = Cache::get('revoked_before_' . $uid);
+                        if (is_numeric($revokedBefore) && $authAt <= (int)$revokedBefore) {
+                            $isRevoked = true;
+                        }
+                    }
+                    if (!$isRevoked) {
+                        $this->data = $decrypted;
+                    } else {
+                        // Preserve cart safely while clearing revoked authentication state
+                        $this->data = ['cart' => is_array($decrypted['cart'] ?? null) ? $decrypted['cart'] : []];
+                        $this->isDirty = true;
+                    }
                 }
             }
         }
@@ -108,6 +126,10 @@ final class Session
         $this->data['email'] = $email;
         $this->data['name'] = $name;
         $this->data['role'] = $role;
+        $this->data['sid'] = bin2hex(random_bytes(16));
+        $this->data['auth_at'] = time();
+        // Rotate CSRF token on authentication state transition
+        $this->data['csrf'] = bin2hex(random_bytes(32));
 
         if ($role === 'admin') {
             $cleanStaffRole = $staffRole && RolePermissions::isValidStaffRole($staffRole)
@@ -124,15 +146,28 @@ final class Session
 
     public function clearAuth(): void
     {
+        if (!empty($this->data['sid']) && is_string($this->data['sid'])) {
+            Cache::set('revoked_sid_' . $this->data['sid'], 1, self::MAX_LIFETIME);
+        }
         unset(
             $this->data['uid'],
             $this->data['email'],
             $this->data['name'],
             $this->data['role'],
             $this->data['staff_role'],
-            $this->data['permissions']
+            $this->data['permissions'],
+            $this->data['sid'],
+            $this->data['auth_at']
         );
+        $this->data['csrf'] = bin2hex(random_bytes(32));
         $this->isDirty = true;
+    }
+
+    public static function revokeAllForUser(string $uid): void
+    {
+        if ($uid !== '') {
+            Cache::set('revoked_before_' . $uid, time(), self::MAX_LIFETIME);
+        }
     }
 
     public function setAccessContext(string $staffRole, array $permissions): void
@@ -276,7 +311,9 @@ final class Session
         }
 
         $appUrl = Env::get('APP_URL', '');
-        $isSecure = str_starts_with($appUrl, 'https://') || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $isSecure = str_starts_with($appUrl, 'https://')
+            || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
         $expires = gmdate('D, d M Y H:i:s T', time() + self::MAX_LIFETIME);
 
         $cookie = self::COOKIE_NAME . '=' . $encrypted . '; Expires=' . $expires . '; Max-Age=' . self::MAX_LIFETIME . '; Path=/; SameSite=Lax; HttpOnly';

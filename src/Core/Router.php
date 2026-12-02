@@ -135,7 +135,7 @@ final class Router
                     if (!$session->isAuthenticated()) {
                         return Response::redirect('/admin/login?next=' . urlencode($request->path()));
                     }
-                    // Re-check role & permissions from DB/Auth per AR §10 with session fallback
+                    // Re-check role & permissions strictly from DB/Auth (fail-closed)
                     $uid = $session->userId();
                     $isAdmin = false;
                     $profileRole = $session->userRole();
@@ -144,9 +144,6 @@ final class Router
                         if ($profile !== null) {
                             $profileRole = (string)($profile['role'] ?? 'customer');
                             $isAdmin = ($profileRole === 'admin');
-                        } elseif ($session->isAdmin()) {
-                            // Fallback if database service is temporarily unreachable
-                            $isAdmin = true;
                         }
                     }
 

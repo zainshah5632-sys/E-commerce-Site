@@ -848,7 +848,7 @@ final class ProductRepository
 
         // Search term
         if (!empty($params['q'])) {
-            $clean = preg_replace('/[,()*%\\\\]/', '', (string)$params['q']);
+            $clean = preg_replace('/[,()*%\\\\:]/', '', (string)$params['q']);
             $clean = mb_substr(trim($clean ?? ''), 0, 60);
             if ($clean !== '') {
                 $query['or'] = "(name.ilike.*{$clean}*,short_description.ilike.*{$clean}*)";

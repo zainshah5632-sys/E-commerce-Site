@@ -158,10 +158,17 @@ final class Request
     public function ip(): string
     {
         if (!empty($this->server['HTTP_X_FORWARDED_FOR'])) {
-            $ips = explode(',', $this->server['HTTP_X_FORWARDED_FOR']);
-            return trim($ips[0]);
+            // Use the rightmost proxy-appended IP rather than spoofable leftmost client header
+            $ips = array_values(array_filter(array_map('trim', explode(',', (string)$this->server['HTTP_X_FORWARDED_FOR']))));
+            if (!empty($ips)) {
+                $candidate = end($ips);
+                if (is_string($candidate) && filter_var($candidate, FILTER_VALIDATE_IP)) {
+                    return $candidate;
+                }
+            }
         }
-        return (string)($this->server['REMOTE_ADDR'] ?? '127.0.0.1');
+        $remote = (string)($this->server['REMOTE_ADDR'] ?? '127.0.0.1');
+        return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '127.0.0.1';
     }
 
     public function setRouteParams(array $params): void

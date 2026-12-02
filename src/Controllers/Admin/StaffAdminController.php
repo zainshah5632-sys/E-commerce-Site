@@ -160,6 +160,11 @@ final class StaffAdminController
             ], layout: 'admin'), 422);
         }
 
+        if (!$this->canManageStaffTarget($staffRole, $staffRole)) {
+            $session->flash('error', 'Security violation: Only a Super Admin can create Super Admin accounts.');
+            return Response::redirect('/admin/staff');
+        }
+
         if (ProfileRepository::findByUsername($username) !== null) {
             return Response::html(View::render('admin/staff-form', [
                 'title'         => 'Add Staff Member — GlassCart Admin',
@@ -206,6 +211,12 @@ final class StaffAdminController
         }
 
         $access = $this->auth->getUserAccessState($id, 'admin');
+        $currentTargetRole = (string)($access['staff_role'] ?? 'admin');
+        if (!$this->canManageStaffTarget($currentTargetRole)) {
+            $session->flash('error', 'Security violation: Only a Super Admin can modify Super Admin accounts.');
+            return Response::redirect('/admin/staff');
+        }
+
         $member['staff_role'] = $access['staff_role'];
         $member['permissions'] = $access['permissions'];
         $member['is_blocked'] = !empty($access['blocked']);
@@ -294,6 +305,14 @@ final class StaffAdminController
             ], layout: 'admin'), 422);
         }
 
+        // Prevent non-Super Admins from editing Super Admins or escalating any account to Super Admin
+        $currentAccess = $this->auth->getUserAccessState($id, 'admin');
+        $currentTargetRole = (string)($currentAccess['staff_role'] ?? 'admin');
+        if (!$this->canManageStaffTarget($currentTargetRole, $staffRole)) {
+            $session->flash('error', 'Security violation: Only a Super Admin can assign or modify Super Admin privileges.');
+            return Response::redirect('/admin/staff');
+        }
+
         // Prevent active admin from stripping their own staff management access or blocking themselves
         if ($id === $session->userId()) {
             if ($status === 'blocked') {
@@ -346,6 +365,11 @@ final class StaffAdminController
         }
 
         $access = $this->auth->getUserAccessState($id, 'admin');
+        if (!$this->canManageStaffTarget((string)($access['staff_role'] ?? 'admin'))) {
+            $session->flash('error', 'Security violation: Only a Super Admin can block or unblock Super Admin accounts.');
+            return Response::redirect('/admin/staff');
+        }
+
         $newBlocked = empty($access['blocked']);
         $this->auth->setUserBlocked($id, $newBlocked);
 
@@ -381,6 +405,12 @@ final class StaffAdminController
             return Response::redirect('/admin/staff');
         }
 
+        $access = $this->auth->getUserAccessState($id, 'admin');
+        if (!$this->canManageStaffTarget((string)($access['staff_role'] ?? 'admin'), $newRole)) {
+            $session->flash('error', 'Security violation: Only a Super Admin can assign or modify Super Admin roles.');
+            return Response::redirect('/admin/staff');
+        }
+
         $defaultPerms = RolePermissions::normalizePermissions($newRole, null);
         $this->auth->updateStaffAccess($id, $newRole, $defaultPerms);
 
@@ -405,10 +435,24 @@ final class StaffAdminController
             return Response::redirect('/admin/staff');
         }
 
+        $access = $this->auth->getUserAccessState($id, 'admin');
+        if (!$this->canManageStaffTarget((string)($access['staff_role'] ?? 'admin'))) {
+            $session->flash('error', 'Security violation: Only a Super Admin can delete Super Admin accounts.');
+            return Response::redirect('/admin/staff');
+        }
+
         $this->auth->deleteUser($id);
         ProfileRepository::delete($id);
 
         $session->flash('success', 'Staff account was deleted permanently.');
         return Response::redirect('/admin/staff');
+    }
+
+    private function canManageStaffTarget(string $targetRole, ?string $newRole = null): bool
+    {
+        if (Session::instance()->staffRole() === 'super_admin') {
+            return true;
+        }
+        return $targetRole !== 'super_admin' && $newRole !== 'super_admin';
     }
 }

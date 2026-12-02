@@ -62,7 +62,8 @@ if (!headers_sent()) {
     header("Permissions-Policy: camera=(), microphone=(), geolocation=(self \"https://maps.google.com\" \"https://www.google.com\")");
 
     $appUrl = Env::get('APP_URL', '');
-    if (str_starts_with($appUrl, 'https://')) {
+    $isForwardedHttps = (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    if (str_starts_with($appUrl, 'https://') || $isForwardedHttps) {
         header("Strict-Transport-Security: max-age=31536000; includeSubDomains; preload");
     }
 }

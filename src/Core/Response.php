@@ -31,10 +31,41 @@ final class Response
 
     public static function redirect(string $url, int $status = 302, array $headers = []): self
     {
-        // Allow absolute HTTP/HTTPS redirects; for relative paths, enforce single leading slash to prevent open redirect
+        // Sanitize control characters / backslashes to prevent header injection or open-redirect bypasses
+        $url = str_replace(["\r", "\n", "\0"], '', $url);
+
         if (str_starts_with($url, 'https://') || str_starts_with($url, 'http://')) {
-            // Valid external/absolute redirect
-        } elseif (!str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            $host = strtolower((string)(parse_url($url, PHP_URL_HOST) ?? ''));
+            $currentHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+            $currentHostNoPort = explode(':', $currentHost)[0];
+            $supabaseHost = strtolower((string)(parse_url((string)Env::get('SUPABASE_URL', ''), PHP_URL_HOST) ?? ''));
+
+            $allowedSuffixes = array_filter([
+                $currentHostNoPort,
+                $supabaseHost,
+                'glass-cart.onrender.com',
+                'getsafepay.com',
+                'getsafepay.pk',
+                'apps.net.pk',
+                'stripe.com',
+                'jazzcash.com.pk',
+                'easypaisa.com.pk',
+                'localhost',
+                '127.0.0.1',
+            ]);
+
+            $allowed = false;
+            foreach ($allowedSuffixes as $suffix) {
+                if ($host === $suffix || str_ends_with($host, '.' . $suffix)) {
+                    $allowed = true;
+                    break;
+                }
+            }
+
+            if (!$allowed) {
+                $url = '/';
+            }
+        } elseif (!str_starts_with($url, '/') || str_starts_with($url, '//') || str_starts_with($url, '/\\')) {
             $url = '/';
         }
 

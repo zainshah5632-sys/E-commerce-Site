@@ -55,9 +55,10 @@ final class AdminAuthController
 
         $ip = $request->ip();
         $rateKey = 'admin_login_' . md5($ip . '_' . strtolower($identifier));
+        $acctRateKey = 'admin_login_acct_' . md5(strtolower($identifier));
 
-        if (RateLimiter::tooManyAttempts($rateKey, 5, 900)) {
-            $seconds = RateLimiter::availableIn($rateKey, 900);
+        if (RateLimiter::tooManyAttempts($rateKey, 5, 900) || RateLimiter::tooManyAttempts($acctRateKey, 10, 900)) {
+            $seconds = max(RateLimiter::availableIn($rateKey, 900), RateLimiter::availableIn($acctRateKey, 900));
             $minutes = max(1, (int)ceil($seconds / 60));
             return Response::html(View::render('admin/login', [
                 'title'   => 'Admin Portal | GlassCart Control Center',
@@ -90,6 +91,7 @@ final class AdminAuthController
             $profile = ProfileRepository::findByUsername($identifier);
             if (!$profile || empty($profile['email'])) {
                 RateLimiter::hit($rateKey, 5, 900);
+                RateLimiter::hit($acctRateKey, 10, 900);
                 return Response::html(View::render('admin/login', [
                     'title'   => 'Admin Portal | GlassCart Control Center',
                     'next'    => $next,
@@ -104,6 +106,7 @@ final class AdminAuthController
 
         if (!$res['ok'] || empty($res['user'])) {
             RateLimiter::hit($rateKey, 5, 900);
+            RateLimiter::hit($acctRateKey, 10, 900);
             $isBlocked = !empty($res['blocked']);
             return Response::html(View::render('admin/login', [
                 'title'   => 'Admin Portal | GlassCart Control Center',
@@ -142,6 +145,7 @@ final class AdminAuthController
         }
 
         RateLimiter::clear($rateKey);
+        RateLimiter::clear($acctRateKey);
 
         $staffRole = (string)($accessState['staff_role'] ?? ($user['staff_role'] ?? 'super_admin'));
         $permissions = is_array($accessState['permissions'] ?? null)
@@ -158,8 +162,8 @@ final class AdminAuthController
         );
         $session->flash('success', 'Admin session authenticated successfully.');
 
-        // Sanitize redirect target
-        if (!str_starts_with($next, '/admin')) {
+        // Sanitize redirect target strictly to relative /admin paths
+        if (!str_starts_with($next, '/admin') || str_starts_with($next, '//') || str_contains($next, '\\')) {
             $next = '/admin';
         }
 

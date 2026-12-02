@@ -53,10 +53,11 @@ final class AuthController
 
         $ip = $request->ip();
         $rateKey = 'login_' . md5($ip . '_' . strtolower($identifier));
+        $acctRateKey = 'login_acct_' . md5(strtolower($identifier));
 
-        // Brute-force & automated attack rate limiting
-        if (RateLimiter::tooManyAttempts($rateKey, 5, 900)) {
-            $seconds = RateLimiter::availableIn($rateKey, 900);
+        // Brute-force & automated attack rate limiting (IP + account-level defense)
+        if (RateLimiter::tooManyAttempts($rateKey, 5, 900) || RateLimiter::tooManyAttempts($acctRateKey, 10, 900)) {
+            $seconds = max(RateLimiter::availableIn($rateKey, 900), RateLimiter::availableIn($acctRateKey, 900));
             $minutes = max(1, (int)ceil($seconds / 60));
             return Response::html(View::render('pages/login', [
                 'title'   => 'Sign In | GlassCart',
@@ -90,6 +91,7 @@ final class AuthController
             $profile = ProfileRepository::findByUsername($identifier);
             if (!$profile || empty($profile['email'])) {
                 RateLimiter::hit($rateKey, 5, 900);
+                RateLimiter::hit($acctRateKey, 10, 900);
                 return Response::html(View::render('pages/login', [
                     'title'   => 'Sign In | GlassCart',
                     'next'    => $next,
@@ -111,6 +113,7 @@ final class AuthController
             }
 
             RateLimiter::hit($rateKey, 5, 900);
+            RateLimiter::hit($acctRateKey, 10, 900);
             $isBlocked = !empty($res['blocked']);
 
             return Response::html(View::render('pages/login', [
@@ -123,6 +126,7 @@ final class AuthController
 
         // Login success - clear rate limits
         RateLimiter::clear($rateKey);
+        RateLimiter::clear($acctRateKey);
 
         $user = $res['user'];
         $session->setAuth(
@@ -435,7 +439,7 @@ final class AuthController
 
         if ($error !== '' || $errorDesc !== '') {
             $pendingEmail = (string)$session->get('pending_verification_email', '');
-            $session->flash('error', $errorDesc !== '' ? $errorDesc : 'This verification link has expired or is invalid. Please request a new code.');
+            $session->flash('error', 'This verification link has expired or is invalid. Please request a new 6-digit code.');
             return Response::redirect($pendingEmail !== '' ? '/verify-email?email=' . urlencode($pendingEmail) : '/login');
         }
 
@@ -521,6 +525,19 @@ final class AuthController
             ]), 422);
         }
 
+        $resetRateKey = 'pwreset_' . md5($request->ip() . '_' . $email);
+        $resetAcctKey = 'pwreset_acct_' . md5($email);
+        if (RateLimiter::tooManyAttempts($resetRateKey, 5, 900) || RateLimiter::tooManyAttempts($resetAcctKey, 5, 900)) {
+            return Response::html(View::render('pages/forgot-password', [
+                'title'   => 'Reset Password | GlassCart',
+                'errors'  => ['email' => 'Too many password reset requests. Please wait a few minutes before trying again.'],
+                'success' => false,
+                'noindex' => true,
+            ]), 429);
+        }
+        RateLimiter::hit($resetRateKey, 5, 900);
+        RateLimiter::hit($resetAcctKey, 5, 900);
+
         // Anti-brute force delay
         usleep(300000);
 
@@ -590,7 +607,7 @@ final class AuthController
             'password'              => $password,
             'password_confirmation' => $passwordConfirm,
         ], [
-            'password' => 'required|min:8|max:100|confirmed',
+            'password' => 'required|min:8|max:100|complex_password|confirmed',
         ]);
 
         if ($validator->fails()) {
@@ -605,6 +622,22 @@ final class AuthController
                 'noindex'      => true,
             ]), 422);
         }
+
+        $updateRateKey = 'pwupdate_' . md5($request->ip() . '_' . ($email !== '' ? $email : 'recovery'));
+        if (RateLimiter::tooManyAttempts($updateRateKey, 8, 900)) {
+            $minutes = max(1, (int)ceil(RateLimiter::availableIn($updateRateKey, 900) / 60));
+            return Response::html(View::render('pages/reset-password', [
+                'title'        => 'Set New Password | GlassCart',
+                'token'        => '',
+                'access_token' => '',
+                'token_hash'   => '',
+                'code'         => '',
+                'email'        => $email,
+                'errors'       => ['reset' => "Too many password reset attempts. Please wait {$minutes} minute(s) before trying again."],
+                'noindex'      => true,
+            ]), 429);
+        }
+        RateLimiter::hit($updateRateKey, 8, 900);
 
         // Anti-brute force / throttle
         usleep(250000);
@@ -717,7 +750,12 @@ final class AuthController
             ]), 400);
         }
 
-        // Invalidate active session and confirm success
+        // Invalidate active session and revoke all prior sessions for this user
+        RateLimiter::clear($updateRateKey);
+        $updatedUid = (string)($updateRes['user']['id'] ?? '');
+        if ($updatedUid !== '') {
+            Session::revokeAllForUser($updatedUid);
+        }
         Session::instance()->clearAuth();
         Session::instance()->flash('success', 'Your password has been reset successfully. Please sign in with your new password.');
         return Response::redirect('/login');
@@ -744,6 +782,12 @@ final class AuthController
             return Response::redirect('/login');
         }
 
+        // Bind OAuth initiation to current encrypted browser session to prevent login CSRF
+        Session::instance()->set('oauth_pending', [
+            'provider' => $provider,
+            'exp'      => time() + 600,
+        ]);
+
         return Response::redirect($status['url']);
     }
 
@@ -754,14 +798,21 @@ final class AuthController
         // 1. Check for provider/cancellation error in query string
         $error = $request->query('error');
         if ($error !== null && $error !== '') {
-            $desc = (string)$request->query('error_description', 'Social login was cancelled or failed.');
-            $session->flash('warning', $desc);
+            $session->remove('oauth_pending');
+            $session->flash('warning', 'Social sign-in was cancelled or could not be completed.');
             return Response::redirect('/login');
         }
 
-        // 2. PKCE Authorization Code flow
+        // 2. PKCE Authorization Code flow (require valid session-bound initiation)
         $code = (string)$request->query('code', '');
         if ($code !== '') {
+            $pending = $session->get('oauth_pending');
+            $session->remove('oauth_pending');
+            if (!is_array($pending) || (int)($pending['exp'] ?? 0) < time()) {
+                $session->flash('error', 'Your social sign-in session expired or originated from another browser. Please click the sign-in button again.');
+                return Response::redirect('/login');
+            }
+
             $tokenRes = $this->auth->exchangeOAuthCode($code);
             if ($tokenRes['ok'] && !empty($tokenRes['data']['access_token'])) {
                 $userData = $tokenRes['data']['user'] ?? null;
@@ -926,6 +977,12 @@ HTML;
             $role = 'customer';
         } else {
             $role = (string)($profile['role'] ?? 'customer');
+            if ($role === 'admin') {
+                return [
+                    'ok'    => false,
+                    'error' => 'Administrator accounts must sign in through the Admin Portal with email and password.',
+                ];
+            }
             $finalName = (string)($profile['full_name'] ?? ($fullName !== '' ? $fullName : 'Customer'));
         }
 
