@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Cache;
+use App\Core\Env;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
@@ -10,7 +12,6 @@ use App\Core\Validator;
 use App\Core\View;
 use App\Repositories\ProfileRepository;
 use App\Services\RateLimiter;
-use App\Services\VerificationService;
 use App\Supabase\Auth;
 
 final class AuthController
@@ -102,6 +103,13 @@ final class AuthController
         $res = $this->auth->login($targetEmail, $password);
 
         if (!$res['ok'] || empty($res['user'])) {
+            if (!empty($res['email_not_confirmed'])) {
+                $pendingEmail = strtolower(trim((string)($res['email'] ?? $targetEmail)));
+                $session->set('pending_verification_email', $pendingEmail);
+                $session->flash('warning', 'Your account is not verified yet. Please enter the 6-digit verification code sent to your email.');
+                return Response::redirect('/verify-email?email=' . urlencode($pendingEmail));
+            }
+
             RateLimiter::hit($rateKey, 5, 900);
             $isBlocked = !empty($res['blocked']);
 
@@ -194,6 +202,19 @@ final class AuthController
         // Check if email is already taken
         $existingEmail = ProfileRepository::findByEmail($email);
         if ($existingEmail !== null) {
+            $existingAuthUser = $this->auth->getUserByEmail($email);
+            if ($existingAuthUser !== null && empty($existingAuthUser['email_confirmed_at'])) {
+                if ($this->getOtpResendRemainingCooldown($email) === 0) {
+                    $resend = $this->auth->resendSignupOtp($email, $this->buildVerifyConfirmUrl());
+                    if ($resend['ok']) {
+                        $this->setOtpResendCooldown($email, 60);
+                    }
+                }
+                $session->set('pending_verification_email', $email);
+                $session->flash('info', 'This email is awaiting verification. Enter your 6-digit code or resend a fresh one.');
+                return Response::redirect('/verify-email?email=' . urlencode($email));
+            }
+
             $session->set('_old_input', $oldSafeInput);
             return Response::html(View::render('pages/register', [
                 'title'   => 'Sign Up | GlassCart',
@@ -219,7 +240,7 @@ final class AuthController
             'country_code' => $countryCode,
         ];
 
-        $regRes = $this->auth->register($email, $password, $fullName, $extraMetadata);
+        $regRes = $this->auth->registerWithOtp($email, $password, $fullName, $extraMetadata, $this->buildVerifyConfirmUrl());
         if (!$regRes['ok']) {
             $session->set('_old_input', $oldSafeInput);
             return Response::html(View::render('pages/register', [
@@ -235,39 +256,236 @@ final class AuthController
         $user = $regRes['user'] ?? [];
         $uid = (string)($user['id'] ?? '');
 
-        // Directly authenticate newly registered user without OTP requirement
-        $session->setAuth($uid, $email, $fullName, 'customer');
-        $session->flash('success', "Welcome to GlassCart, {$fullName}! Your account has been created successfully.");
+        if (empty($regRes['needs_verification']) && $uid !== '') {
+            ProfileRepository::upsert($uid, array_merge($extraMetadata, [
+                'email'     => $email,
+                'full_name' => $fullName,
+                'role'      => 'customer',
+            ]));
+            $session->setAuth($uid, $email, $fullName, 'customer');
+            $session->flash('success', "Welcome to GlassCart, {$fullName}! Your account has been created successfully.");
+            return Response::redirect('/');
+        }
 
-        return Response::redirect('/');
+        // Keep account unauthenticated until 6-digit Gmail OTP is verified
+        $this->setOtpResendCooldown($email, 60);
+        $session->set('pending_verification_email', $email);
+        $session->flash('info', "We've sent a 6-digit verification code to {$email}. Enter it below to activate your account.");
+
+        return Response::redirect('/verify-email?email=' . urlencode($email));
     }
 
     public function verifyEmailForm(Request $request): Response
     {
         $session = Session::instance();
-        $session->flash('info', 'Email verification is no longer required. You can sign in directly with your email and password.');
-        return Response::redirect($session->isAuthenticated() ? '/' : '/login');
+        $email = strtolower(trim((string)($request->query('email', '') ?: $session->get('pending_verification_email', ''))));
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $session->flash('info', 'Please register an account to verify your email address.');
+            return Response::redirect('/register');
+        }
+
+        $session->set('pending_verification_email', $email);
+        $successMessage = $request->query('resent') === '1'
+            ? "A new 6-digit verification code has been sent to {$email}. Please check your Gmail inbox."
+            : null;
+
+        return Response::html(View::render('pages/verify-email', [
+            'title'             => 'Verify Your Email | GlassCart',
+            'email'             => $email,
+            'errors'            => $session->get('_errors', []),
+            'successMessage'    => $successMessage,
+            'remainingCooldown' => $this->getOtpResendRemainingCooldown($email),
+            'unconfiguredSmtp'  => false,
+            'noindex'           => true,
+        ]));
     }
 
     public function verifyEmail(Request $request): Response
     {
         $session = Session::instance();
-        $session->flash('info', 'Email verification is no longer required. You can sign in directly with your email and password.');
-        return Response::redirect($session->isAuthenticated() ? '/' : '/login');
+        $email = strtolower(trim((string)($request->string('email') ?: $session->get('pending_verification_email', ''))));
+        $otp = preg_replace('/\D/', '', $request->string('otp')) ?? '';
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $session->flash('error', 'Verification session expired. Please enter your email via registration or sign in.');
+            return Response::redirect('/register');
+        }
+
+        $session->set('pending_verification_email', $email);
+        $cooldown = $this->getOtpResendRemainingCooldown($email);
+        $rateKey = 'verify_otp_' . md5($request->ip() . '_' . $email);
+
+        if (RateLimiter::tooManyAttempts($rateKey, 5, 900)) {
+            $minutes = max(1, (int)ceil(RateLimiter::availableIn($rateKey, 900) / 60));
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['otp' => "Too many failed verification attempts. Please wait {$minutes} minute(s) before trying again."],
+                'remainingCooldown' => $cooldown,
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), 429);
+        }
+
+        if (strlen($otp) < 6 || strlen($otp) > 8) {
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['otp' => 'Please enter the complete 6-digit verification code from your email.'],
+                'remainingCooldown' => $cooldown,
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), 422);
+        }
+
+        $res = $this->auth->verifySignupOtp($email, $otp);
+        if (!$res['ok'] || empty($res['user'])) {
+            RateLimiter::hit($rateKey, 5, 900);
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['otp' => $res['error'] ?? 'Invalid or expired verification code.'],
+                'remainingCooldown' => $cooldown,
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), 422);
+        }
+
+        RateLimiter::clear($rateKey);
+        $session->remove('pending_verification_email');
+
+        $user = $res['user'];
+        $session->setAuth(
+            $user['uid'],
+            $user['email'],
+            $user['name'],
+            $user['role'],
+            $user['staff_role'] ?? null,
+            $user['permissions'] ?? null
+        );
+        $session->flash('success', "Email verified! Welcome to GlassCart, {$user['name']}.");
+
+        return Response::redirect('/');
     }
 
     public function resendVerification(Request $request): Response
     {
         $session = Session::instance();
-        $session->flash('info', 'Email verification is no longer required. You can sign in directly with your email and password.');
-        return Response::redirect($session->isAuthenticated() ? '/' : '/login');
+        $email = strtolower(trim((string)($request->string('email') ?: $session->get('pending_verification_email', ''))));
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $session->flash('error', 'Unable to determine which email address to resend to. Please register again.');
+            return Response::redirect('/register');
+        }
+
+        $session->set('pending_verification_email', $email);
+        $remaining = $this->getOtpResendRemainingCooldown($email);
+        if ($remaining > 0) {
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['general' => "Please wait {$remaining} second(s) before requesting another verification code."],
+                'remainingCooldown' => $remaining,
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), 429);
+        }
+
+        $rateKey = 'resend_otp_' . md5($request->ip() . '_' . $email);
+        if (RateLimiter::tooManyAttempts($rateKey, 5, 900)) {
+            $minutes = max(1, (int)ceil(RateLimiter::availableIn($rateKey, 900) / 60));
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['general' => "Too many resend requests. Please wait {$minutes} minute(s) before trying again."],
+                'remainingCooldown' => 60,
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), 429);
+        }
+
+        $res = $this->auth->resendSignupOtp($email, $this->buildVerifyConfirmUrl());
+        if (!$res['ok']) {
+            if (!empty($res['rate_limited'])) {
+                $this->setOtpResendCooldown($email, 60);
+            }
+            return Response::html(View::render('pages/verify-email', [
+                'title'             => 'Verify Your Email | GlassCart',
+                'email'             => $email,
+                'errors'            => ['general' => $res['error'] ?? 'Could not resend verification code.'],
+                'remainingCooldown' => $this->getOtpResendRemainingCooldown($email),
+                'unconfiguredSmtp'  => false,
+                'noindex'           => true,
+            ]), !empty($res['rate_limited']) ? 429 : 400);
+        }
+
+        RateLimiter::hit($rateKey, 5, 900);
+        $this->setOtpResendCooldown($email, 60);
+
+        return Response::redirect('/verify-email?email=' . urlencode($email) . '&resent=1');
     }
 
     public function confirmEmailLink(Request $request): Response
     {
         $session = Session::instance();
-        $session->flash('info', 'Email verification is no longer required. You can sign in directly with your email and password.');
-        return Response::redirect($session->isAuthenticated() ? '/' : '/login');
+        $tokenHash = trim((string)$request->query('token_hash', ''));
+        $error = trim((string)$request->query('error', ''));
+        $errorDesc = trim((string)$request->query('error_description', ''));
+
+        if ($error !== '' || $errorDesc !== '') {
+            $pendingEmail = (string)$session->get('pending_verification_email', '');
+            $session->flash('error', $errorDesc !== '' ? $errorDesc : 'This verification link has expired or is invalid. Please request a new code.');
+            return Response::redirect($pendingEmail !== '' ? '/verify-email?email=' . urlencode($pendingEmail) : '/login');
+        }
+
+        if ($tokenHash === '') {
+            $pendingEmail = (string)$session->get('pending_verification_email', '');
+            $session->flash('info', 'Please enter the 6-digit verification code sent to your email.');
+            return Response::redirect($pendingEmail !== '' ? '/verify-email?email=' . urlencode($pendingEmail) : '/login');
+        }
+
+        $res = $this->auth->verifySignupTokenHash($tokenHash);
+        if (!$res['ok'] || empty($res['user'])) {
+            $pendingEmail = (string)$session->get('pending_verification_email', '');
+            $session->flash('error', $res['error'] ?? 'This verification link is invalid or has expired.');
+            return Response::redirect($pendingEmail !== '' ? '/verify-email?email=' . urlencode($pendingEmail) : '/login');
+        }
+
+        $session->remove('pending_verification_email');
+        $user = $res['user'];
+        $session->setAuth(
+            $user['uid'],
+            $user['email'],
+            $user['name'],
+            $user['role'],
+            $user['staff_role'] ?? null,
+            $user['permissions'] ?? null
+        );
+        $session->flash('success', "Email verified! Welcome to GlassCart, {$user['name']}.");
+        return Response::redirect('/');
+    }
+
+    private function buildVerifyConfirmUrl(): string
+    {
+        if (Env::get('APP_ENV') === 'local' && !empty($_SERVER['HTTP_HOST']) && str_contains($_SERVER['HTTP_HOST'], 'localhost')) {
+            return 'http://' . $_SERVER['HTTP_HOST'] . '/verify-email/confirm';
+        }
+        return 'https://glass-cart.onrender.com/verify-email/confirm';
+    }
+
+    private function getOtpResendRemainingCooldown(string $email): int
+    {
+        $until = Cache::get('reg_otp_cooldown_' . md5(strtolower(trim($email))));
+        if (!is_int($until) && !is_numeric($until)) {
+            return 0;
+        }
+        return max(0, (int)$until - time());
+    }
+
+    private function setOtpResendCooldown(string $email, int $seconds = 60): void
+    {
+        Cache::set('reg_otp_cooldown_' . md5(strtolower(trim($email))), time() + $seconds, $seconds + 60);
     }
 
     public function logout(Request $request): Response

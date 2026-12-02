@@ -214,17 +214,14 @@ final class Auth
                 ];
             }
 
-            // Auto-confirm legacy or unconfirmed users in Supabase since OTP is disabled
+            // Block unverified accounts until they confirm their registration OTP
             if ($errorCode === 'email_not_confirmed' || str_contains($rawError, 'email not confirmed') || str_contains($errorMsg, 'email not confirmed')) {
-                $userRecord = $this->getUserByEmail($cleanEmail);
-                if ($userRecord && !empty($userRecord['id'])) {
-                    $this->confirmUserEmail((string)$userRecord['id']);
-                    // Retry authentication now that user is confirmed
-                    $retryRes = $this->client->execute('POST', $url, $headers, json_encode($body));
-                    if ($retryRes->ok && is_array($retryRes->data) && !empty($retryRes->data['user']['id'])) {
-                        $res = $retryRes;
-                    }
-                }
+                return [
+                    'ok'                  => false,
+                    'email_not_confirmed' => true,
+                    'email'               => $cleanEmail,
+                    'error'               => 'Please verify your email address with the 6-digit code sent to your inbox before signing in.',
+                ];
             }
         }
 
@@ -528,6 +525,249 @@ final class Auth
         }
 
         return ['ok' => false, 'error' => !empty($msg) ? $msg : 'Invalid or expired recovery code. Please check the code or request a new reset email.'];
+    }
+
+    /**
+     * Registers a new customer via Supabase public signup (/auth/v1/signup) so
+     * Supabase SMTP dispatches the 6-digit confirmation OTP to Gmail.
+     * The account remains unconfirmed until verifySignupOtp() succeeds.
+     *
+     * @return array{ok: bool, user?: array, needs_verification?: bool, already_confirmed?: bool, error?: string}
+     */
+    public function registerWithOtp(string $email, string $password, string $fullName, array $extraMetadata = [], ?string $redirectTo = null): array
+    {
+        $cleanEmail = strtolower(trim($email));
+        $url = "{$this->baseUrl}/auth/v1/signup";
+        if ($redirectTo !== null && $redirectTo !== '') {
+            $url .= '?redirect_to=' . urlencode($redirectTo);
+        }
+
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+
+        $meta = array_merge([
+            'full_name'      => trim($fullName),
+            'email_verified' => false,
+            'role'           => 'customer',
+        ], $extraMetadata);
+
+        $body = json_encode([
+            'email'    => $cleanEmail,
+            'password' => $password,
+            'data'     => $meta,
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+
+        if ($res->ok && is_array($res->data)) {
+            $user = (isset($res->data['user']) && is_array($res->data['user']))
+                ? $res->data['user']
+                : $res->data;
+
+            // Supabase returns an empty identities array when an already-confirmed email re-registers
+            if (isset($user['identities']) && is_array($user['identities']) && count($user['identities']) === 0) {
+                return [
+                    'ok'                => false,
+                    'already_confirmed' => true,
+                    'error'             => 'An account with this email address already exists. Please sign in instead.',
+                ];
+            }
+
+            if (!empty($user['id'])) {
+                return [
+                    'ok'                 => true,
+                    'user'               => $user,
+                    'needs_verification' => empty($res->data['access_token']) && empty($user['email_confirmed_at']),
+                ];
+            }
+        }
+
+        if ($res->status === 0) {
+            return ['ok' => false, 'error' => 'Database service is unreachable. Please try again in a moment.'];
+        }
+
+        $data = is_array($res->data) ? $res->data : [];
+        $errorCode = strtolower((string)($data['error_code'] ?? ''));
+        $rawError = strtolower((string)($data['msg'] ?? ($data['message'] ?? ($res->error ?? ''))));
+
+        if ($res->status === 429 || $errorCode === 'over_email_send_rate_limit' || str_contains($rawError, 'rate limit')) {
+            return ['ok' => false, 'error' => 'Too many verification emails requested. Please wait a moment and try again.'];
+        }
+
+        if ($errorCode === 'user_already_exists' || $errorCode === 'email_exists' || str_contains($rawError, 'already registered') || str_contains($rawError, 'already exists')) {
+            return [
+                'ok'                => false,
+                'already_confirmed' => true,
+                'error'             => 'An account with this email address already exists. Please sign in instead.',
+            ];
+        }
+
+        if (str_contains($rawError, 'password')) {
+            return ['ok' => false, 'error' => $res->error ?: 'Password does not meet security requirements.'];
+        }
+
+        return ['ok' => false, 'error' => !empty($data['msg']) ? (string)$data['msg'] : ($res->error ?: 'Unable to send verification code. Please check your details and try again.')];
+    }
+
+    /**
+     * Verifies a 6-digit signup OTP code via Supabase GoTrue and activates the customer profile.
+     *
+     * @return array{ok: bool, user?: array, expired?: bool, error?: string}
+     */
+    public function verifySignupOtp(string $email, string $otp): array
+    {
+        $cleanEmail = strtolower(trim($email));
+        $cleanOtp = preg_replace('/\s+/', '', trim($otp)) ?? '';
+
+        $url = "{$this->baseUrl}/auth/v1/verify";
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+        $body = json_encode([
+            'type'  => 'signup',
+            'email' => $cleanEmail,
+            'token' => $cleanOtp,
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+        return $this->completeSignupVerification($res, $cleanEmail);
+    }
+
+    /**
+     * Verifies a signup confirmation link token_hash via Supabase GoTrue and activates the customer profile.
+     *
+     * @return array{ok: bool, user?: array, expired?: bool, error?: string}
+     */
+    public function verifySignupTokenHash(string $tokenHash): array
+    {
+        $url = "{$this->baseUrl}/auth/v1/verify";
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+        $body = json_encode([
+            'type'       => 'signup',
+            'token_hash' => trim($tokenHash),
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+        return $this->completeSignupVerification($res, '');
+    }
+
+    /**
+     * Resends the 6-digit signup confirmation OTP via Supabase SMTP.
+     *
+     * @return array{ok: bool, rate_limited?: bool, error?: string}
+     */
+    public function resendSignupOtp(string $email, ?string $redirectTo = null): array
+    {
+        $cleanEmail = strtolower(trim($email));
+        $url = "{$this->baseUrl}/auth/v1/resend";
+        if ($redirectTo !== null && $redirectTo !== '') {
+            $url .= '?redirect_to=' . urlencode($redirectTo);
+        }
+
+        $headers = [
+            'apikey: ' . $this->publishableKey,
+            'Content-Type: application/json',
+        ];
+        $body = json_encode([
+            'type'  => 'signup',
+            'email' => $cleanEmail,
+        ]);
+
+        $res = $this->client->execute('POST', $url, $headers, $body !== false ? $body : '{}');
+        if ($res->ok) {
+            return ['ok' => true];
+        }
+
+        $data = is_array($res->data) ? $res->data : [];
+        $errorCode = strtolower((string)($data['error_code'] ?? ''));
+        $msg = (string)($data['msg'] ?? ($data['message'] ?? ($res->error ?? '')));
+
+        if ($res->status === 429 || $errorCode === 'over_email_send_rate_limit' || str_contains(strtolower($msg), 'rate limit')) {
+            return [
+                'ok'           => false,
+                'rate_limited' => true,
+                'error'        => 'Please wait a minute before requesting another verification code.',
+            ];
+        }
+
+        return [
+            'ok'    => false,
+            'error' => !empty($msg) ? $msg : 'Unable to resend verification code right now. Please try again shortly.',
+        ];
+    }
+
+    /**
+     * Shared finalizer for signup OTP / token_hash verification.
+     *
+     * @return array{ok: bool, user?: array, expired?: bool, error?: string}
+     */
+    private function completeSignupVerification(object $res, string $fallbackEmail): array
+    {
+        if ($res->ok && is_array($res->data) && !empty($res->data['user']['id'])) {
+            $userData = $res->data['user'];
+            $uid = (string)$userData['id'];
+            $userEmail = strtolower(trim((string)($userData['email'] ?? $fallbackEmail)));
+            $meta = is_array($userData['user_metadata'] ?? null) ? $userData['user_metadata'] : [];
+
+            $fullName = trim((string)($meta['full_name'] ?? 'Customer'));
+            $profilePayload = [
+                'email'        => $userEmail,
+                'full_name'    => $fullName,
+                'role'         => 'customer',
+                'username'     => $meta['username'] ?? null,
+                'phone'        => $meta['phone'] ?? null,
+                'country_code' => $meta['country_code'] ?? null,
+            ];
+            $profilePayload = array_filter($profilePayload, static fn($v) => $v !== null && $v !== '');
+            ProfileRepository::upsert($uid, $profilePayload);
+
+            $role = 'customer';
+            $access = $this->extractAccessFromAuthUser($userData, $role);
+
+            return [
+                'ok'   => true,
+                'user' => [
+                    'uid'         => $uid,
+                    'email'       => $userEmail,
+                    'name'        => $fullName,
+                    'role'        => $role,
+                    'staff_role'  => $access['staff_role'],
+                    'permissions' => $access['permissions'],
+                ],
+            ];
+        }
+
+        if ($res->status === 0) {
+            return ['ok' => false, 'error' => 'Verification service is temporarily unreachable. Please try again.'];
+        }
+
+        $data = is_array($res->data) ? $res->data : [];
+        $errorCode = strtolower((string)($data['error_code'] ?? ''));
+        $msg = (string)($data['msg'] ?? ($data['message'] ?? ($data['error_description'] ?? ($res->error ?? ''))));
+        $lowerMsg = strtolower($msg);
+
+        if ($errorCode === 'otp_expired' || str_contains($lowerMsg, 'expired')) {
+            return [
+                'ok'      => false,
+                'expired' => true,
+                'error'   => 'This verification code has expired. Please click "Resend Code" to receive a new 6-digit code.',
+            ];
+        }
+
+        if ($res->status === 429 || $errorCode === 'over_request_rate_limit') {
+            return ['ok' => false, 'error' => 'Too many verification attempts. Please wait a moment and try again.'];
+        }
+
+        return [
+            'ok'    => false,
+            'error' => 'Invalid or expired verification code. Please check the 6-digit code in your email and try again.',
+        ];
     }
 
     /**
